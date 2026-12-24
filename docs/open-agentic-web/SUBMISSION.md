@@ -23,6 +23,10 @@ cannot show its working.
   appearance.
 - **Sends a ruling that checks itself.** A link carries the plan and the rules. The browser that opens it works the ruling out
   again and says whether it comes to the same receipt.
+- **Shows what agents tell other sites.** The usual consent card stops at 140 characters. Here the visitor sees the whole
+  message, with addresses, numbers and keys marked, and "Always allow" stops applying when something private turns up.
+- **Tries a rule on what already happened.** Open a journal of what agents did, write a rule, and see which actions it would
+  have stopped, and which of those a person had agreed to.
 - **Answers other sites.** Another site's agent can send a plan and _its own_ rules, and get a ruling back.
 
 ## What is different: agents read, code rules
@@ -44,9 +48,16 @@ the sentence that conflicts. All 16 combinations are [tested](../../tests/unit/a
 | Interface for people         | `#/app/court`: chat, docket and record. Ruling by hand needs no key                                             |
 | Interface for agents         | `agent-manifest.json` and the [bridge](../../src/agentic/bridgeActions.ts), which shares two reads              |
 | Choose the model and key     | Settings under the chat, in the runtime. The default router is Otari                                            |
-| Interacts with the website   | [Six site actions](../../src/agentic/siteActions.ts) on the same docket and record the visitor uses             |
+| Interacts with the website   | [Seven site actions](../../src/agentic/siteActions.ts) on the same docket and record the visitor uses           |
 | Calls another agentic site   | [Already Decided](https://muratbhh222-hub.github.io/already-decided/), after the visitor agrees                 |
 | Asks before anything final   | Changing the record opens a dialog that names the past rulings it would turn                                    |
+
+## The gap we found
+
+We read the public files of 215 agentic sites linked from the challenge repository on 24 December 2026. 194 served a consent
+card that cuts an agent's message at 140 characters, and 193 served code that shows no further card after "Always allow". An
+agent could put a visitor's address in character 200 and the visitor would agree without seeing it. One call,
+`borderCheck(engine)`, shows the whole message on any site with that card. [How it works, and what it misses](COURT_GATE.md).
 
 ## A tool for other sites
 

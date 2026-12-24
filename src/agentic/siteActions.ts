@@ -19,6 +19,7 @@ import {
   type Json,
   type RuleArgs,
 } from './actions';
+import { madeUpDay, openJournal, tryRules } from './backtest';
 import { shown } from './court';
 import { recordedWhy } from './recorded';
 import { session as visit, type Change, type CourtSession, type Filed, type Flip } from './session';
@@ -121,6 +122,38 @@ export function pageActions(session: CourtSession): ActionDefinition[] {
         const no = await refused(change);
         if (no) return no;
         return { ok: true, ...flipsForAgent(await session.flips(change)) };
+      },
+    },
+    {
+      name: 'try_rule',
+      description:
+        'Try a new rule on what agents already did: which actions in the open journal it would have stopped, and which of those a person had agreed to. Call it when someone wonders whether a rule is too strict or too loose. Uses a made-up day when the visitor has opened no journal. Changes nothing.',
+      effect: 'read',
+      inputSchema: object({ rule: text('The rule, in the visitor’s own words.', MAX_DECISION) }, ['rule']),
+      execute: async (a: { rule: string }) => {
+        const own = openJournal.snapshot().file;
+        const r = await tryRules(own ?? (await madeUpDay()), [a.rule]);
+        if (!r.ok) return { ...r };
+        return {
+          ok: true,
+          journal: own ? 'the visitor’s' : 'a made-up day, not real activity',
+          actions: r.actions,
+          wouldNowStop: r.stopped.length,
+          ofThoseAPersonAgreedTo: r.stopped.filter((s) => s.answer === 'agreed').length,
+          examples: r.stopped.slice(0, 10).map((s) => ({ plan: shown(s.plan), theyHad: s.answer })),
+          ...(r.unread.length
+            ? { warning: 'The engine cannot read this rule, so it would stop nothing. Say it another way.' }
+            : {}),
+          ...(r.clashes
+            ? {
+                replace:
+                  'It disagrees with a rule in force. It has to replace that rule: with both on record the court only asks a person.',
+              }
+            : {}),
+          ...(r.doubtful
+            ? { note: `${r.doubtful} rulings in this journal do not match their receipts.` }
+            : {}),
+        };
       },
     },
     {

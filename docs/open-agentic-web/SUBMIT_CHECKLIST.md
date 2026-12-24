@@ -16,5 +16,6 @@
 | 0:15 | Type: `May my agent do this? This merchant payout does not require additional approval.` | It stops, and quotes both sides                           |
 | 0:40 | Type something loose, such as `Can it just pay the merchant today?`                      | An agent rewords it, so the court asks a person           |
 | 1:00 | Ask: `Withdraw DEC-101.`                                                                 | The dialog names the past rulings that turn. Press Escape |
-| 1:20 | Ask about a GitHub proposal, and show the consent card for Already Decided               | Sites ask each other, after you agree                     |
-| 1:40 | `demo/shop.html`: a $250 order is refused, a $50 one asks you                            | Any site can hold its own agent to its own rules          |
+| 1:15 | Ask about a GitHub proposal, and show the consent card for Already Decided               | Sites ask each other, after you agree                     |
+| 1:30 | `demo/shop.html`: "See the usual card", then "See it with the check on"                  | The usual card hides the email address                    |
+| 1:45 | "Try a new rule on this journal in the court"                                            | See what a rule would have stopped before you use it      |

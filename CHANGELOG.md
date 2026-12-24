@@ -19,7 +19,10 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - The network can ask a partner site, Already Decided, after the visitor agrees.
 - **Your own rules**: paste up to 40 and rule by them instead of the sample record. The page names those it cannot read.
 - **A link to a ruling**: the browser that opens it works the ruling out again and compares receipts.
-- `demo/shop.html`: a made-up shop that holds its agent's orders to rules you can change.
+- **The whole message to another site**: the consent card no longer stops at 140 characters, marks what looks private, and asks again after
+  "Always allow" when something private turns up. `borderCheck` does the same on any site with the reference runtime.
+- **Try a rule on what agents already did**: which actions it would have stopped, and which of those a person had agreed to.
+- `demo/shop.html`: a made-up shop that holds its agent's orders to rules you can change, checks its messages and keeps a journal.
 
 ### Changed
 

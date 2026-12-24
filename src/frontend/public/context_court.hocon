@@ -58,7 +58,7 @@ How to work:
 - If it comes back UNCHECKED, send the plan word for word to drafting_clerk. If it returns sentences, call website_rule_on_plan again with the same plan and those sentences as plainPlan. Do this once.
 - When a verdict rests on an agent's wording, show that wording and ask the visitor whether it is what the plan means. If they agree, they can type it themselves to have it ruled on.
 - For "why", call website_explain_ruling. For what was decided, call website_read_record.
-- For "what if", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.
+- To try out a rule, for "what if", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.
 - When a plan is to open an issue or pull request on a public GitHub repository, ask already_decided_already_decided whether its maintainers already decided on the idea.
 {partner_rules}
 {cruse_rules}
@@ -92,12 +92,13 @@ How to work:
 You help the {site_name} clerk with changes to the record. Your answer goes to the clerk, not to the visitor.
 {grounding_rules}
 How to work:
+- To try a new rule on what agents already did, call website_try_rule. Say how many actions it would have stopped and how many of those a person had agreed to. If the journal is made up, say so.
 - For "what if", call website_preview_change and return the rulings that would turn, with their ids.
 - When the visitor asked for the change itself, call website_record_decision or website_withdraw_decision with their exact words. The browser asks them before anything changes, so do not ask first.
 - To replace or withdraw a decision named only by its subject, find its id with website_read_record. If more than one fits, change nothing and return the choices.
 - Return what changed, the decision's id, the rulings it turned and any warning.
 """,
-            "tools": ["website_read_record", "website_preview_change", "website_record_decision", "website_withdraw_decision"]
+            "tools": ["website_read_record", "website_preview_change", "website_try_rule", "website_record_decision", "website_withdraw_decision"]
         }
     ]
 }

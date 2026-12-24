@@ -5,6 +5,7 @@
  * court is opened. Its element lives outside React, so leaving the view and
  * coming back keeps the chat. The dialogs follow the skill's site.js template.
  */
+import { borderCheck } from '../../agentic/border';
 import { shown } from '../../agentic/court';
 import { session, type Change } from '../../agentic/session';
 import { recordChange } from '../../agentic/siteActions';
@@ -76,6 +77,8 @@ async function start(root: HTMLElement): Promise<AssistantStatus> {
     root.querySelector('#ns-msgs')?.setAttribute('role', 'log');
     const defaultReview = engine.onActionConfirm;
     engine.onActionConfirm = (items) => review(items, defaultReview);
+    // The sample record is public; a visitor's own rules and changes are not a partner's business.
+    borderCheck(engine, { keep: () => session.typedRules() });
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {
       const answer = defaultConsent(info);

@@ -76,6 +76,7 @@
       "rule_on_plan",
       "explain_ruling",
       "preview_change",
+      "try_rule",
       "record_decision",
       "withdraw_decision"
     ]

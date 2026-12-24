@@ -12,7 +12,7 @@
  * back button, reload and links work. Only stage and view names go in the
  * URL; never an issue key, a case id or anything a person typed. The one
  * exception is the recorded incident and the public pull requests, whose cases are fixed.
- * A ruling someone sends on purpose (`#/app/court?ruling=...`) is read once and taken out of the
+ * A ruling someone sends on purpose (`#/app/court?ruling=...`, or `?journal=...`) is read once and taken out of the
  * address again; what follows the hash is never sent to a server.
  *
  * The guard is the only place that decides whether the dashboard opens: every

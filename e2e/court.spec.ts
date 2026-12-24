@@ -11,7 +11,7 @@ test('the landing page leads to the court, and a plan is ruled on by hand', asyn
   await page.getByRole('link', { name: 'Ask the court' }).first().click();
   await expect(page).toHaveURL(/#\/app\/court$/);
   await expect(page.locator('#assistant-status')).toContainText('AI provider key');
-  await expect(page.getByText('6 website actions connected')).toBeVisible();
+  await expect(page.getByText('7 website actions connected')).toBeVisible();
   await page.getByRole('button', { name: 'Rule on it', exact: true }).click();
   const ruling = page.getByRole('status', { name: 'Latest ruling' });
   await expect(ruling).toContainText('Stop');
@@ -156,4 +156,84 @@ test('the gate refuses an agent’s order on another page, and lets the site ask
   await page.getByRole('button', { name: 'Let the agent order' }).click();
   await page.keyboard.press('Escape');
   await expect(said).toContainText('You said no');
+});
+
+test('the visitor sees the whole message to another site, with what is private marked', async ({ page }) => {
+  // A script stands in for the model: it asks the partner, and puts an address where the usual card stops showing.
+  let sent = '';
+  const tail = 'Reply to sam@example.com.';
+  const message = `${'Did the maintainers already decide on default exports? '.repeat(3)}${tail}`;
+  let turns = 0;
+  await page.route('https://muratbhh222-hub.github.io/**', (r) => {
+    sent = r.request().url();
+    return r.abort();
+  });
+  await page.route('https://api.otari.ai/**', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (!route.request().url().endsWith('/chat/completions'))
+      return route.fulfill({ status: 200, headers, json: { data: [] } });
+    const body = route.request().postDataJSON() as {
+      tools: Array<{ function: { name: string } }>;
+    };
+    const name = body.tools.map((t) => t.function.name).find((n) => n.includes('already_decided'))!;
+    const delta = turns++
+      ? { content: 'The partner was not asked.' }
+      : {
+          tool_calls: [
+            {
+              index: 0,
+              id: 'c1',
+              type: 'function',
+              function: { name, arguments: JSON.stringify({ request: message }) },
+            },
+          ],
+        };
+    const chunk = (d: object, f: string | null) =>
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
+    await route.fulfill({
+      status: 200,
+      headers: { ...headers, 'Content-Type': 'text/event-stream' },
+      body: `${chunk(delta, null)}${chunk({}, 'tool_calls' in delta ? 'tool_calls' : 'stop')}data: [DONE]\n\n`,
+    });
+  });
+  await page.goto('/#/app/court');
+  await page.locator('#ns-key').fill('not-a-real-key');
+  await page.locator('#ns-apply').click();
+  await page.locator('#ns-input').fill('Ask Already Decided about default exports.');
+  await page.locator('#ns-send').click();
+  const card = page.locator('.ns-consent');
+  await expect(card).toContainText('contains an email address');
+  await expect(card).toContainText(tail);
+  await expect(card.locator('mark')).toHaveText('sam@example.com');
+  await card.getByRole('button', { name: 'Decline' }).click();
+  await expect(page.locator('#ns-msgs')).toContainText('The partner was not asked.');
+  expect(sent).toBe('');
+});
+
+test('a shop’s journal goes to the court, and a stricter rule is tried on what was agreed to', async ({
+  page,
+}) => {
+  await page.goto('/demo/shop.html');
+  await page
+    .getByLabel("The shop's rules, one on each line")
+    .fill('Orders over $1,000 require approval from finance.');
+  await page.getByRole('button', { name: 'Let the agent order' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Place the order' }).click();
+  await page.getByRole('button', { name: 'See the usual card' }).click();
+  await expect(page.locator('.ns-consent')).not.toContainText('sam@example.com');
+  await page.getByRole('button', { name: 'See it with the check on' }).click();
+  await expect(page.locator('.ns-consent mark')).toHaveText(['sam@example.com', '+44 7700 900123']);
+  await page.locator('.ns-consent').getByRole('button', { name: 'Decline' }).click();
+  await page.getByRole('link', { name: 'Try a new rule on this journal' }).click();
+  await expect(page.getByText('A journal from the made-up shop: 1 action and 1 message')).toBeVisible();
+  await page.getByRole('button', { name: 'Try it', exact: true }).click();
+  const would = page.getByRole('status', { name: 'What the rule would do' });
+  await expect(would).toContainText('stopped 1 more of 1 action');
+  await expect(would).toContainText('A person had agreed to 1');
+  await expect(would).toContainText('Replace the old rule');
+  // A bad link leaves the journal open and says so, without the old result.
+  await page.evaluate(() => void (location.hash = '#/app/court?journal=broken'));
+  await expect(would).toHaveText('That link does not hold a whole journal. Ask for it again.');
+  await expect(page.getByText('A journal from the made-up shop')).toBeVisible();
 });
