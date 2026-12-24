@@ -9,7 +9,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/**', '**/dist/**', 'cli/**', '**/*.cjs', 'coverage/**'],
+    ignores: ['node_modules/**', '**/dist/**', 'cli/**', 'src/frontend/public/**', '**/*.cjs', 'coverage/**'],
   },
   eslint.configs.recommended,
   {
@@ -29,6 +29,8 @@ export default [
     plugins: { '@typescript-eslint': tseslint },
     rules: {
       ...tseslint.configs.recommended.rules,
+      // tsc checks names, and knows the DOM's types; this rule does not.
+      'no-undef': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],

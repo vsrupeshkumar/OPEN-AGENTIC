@@ -7,6 +7,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.22.0] - 2026-12-24
+
+### Added
+
+- **Ask the court**: a public page where people and agents have a plan ruled on. Three agents run in the browser on the Agentic Web reference
+  runtime, with the visitor's own model and key. A plan can also be ruled on by hand, with no key.
+- **An agent's words cannot pass or stop a plan.** Only what the visitor or the calling site wrote can. A rewording can at most ask for a person.
+- **Other sites can ask**: a bridge that rules on a caller's plan under the caller's own rules, and keeps nothing.
+- **`court-gate.js`**: one file that holds another agentic site's irreversible actions to that site's rules.
+- The network can ask a partner site, Already Decided, after the visitor agrees.
+
+### Changed
+
+- The site and README are about the Open Agentic Web Challenge. The recorded Meko court is under "Past rulings".
+- Commands and links use the repository's new name.
+
 ## [0.21.0] - 2026-12-24
 
 ### Added
@@ -444,6 +460,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.22.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.18.0...v0.19.0

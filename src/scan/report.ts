@@ -75,7 +75,7 @@ ${
         .join('')}</ul></details>`
     : ''
 }
-<p class="soft">Made by ContextCourt from git alone. No model was asked. To make one: <code>npx github:vsrupeshkumar/context-con scan --html report.html</code></p>
+<p class="soft">Made by ContextCourt from git alone. No model was asked. To make one: <code>npx github:vsrupeshkumar/OPEN-AGENTIC scan --html report.html</code></p>
 </main></body></html>
 `;
 }

@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0
       # "report" only says what it finds. Change it to "block" once you trust it.
-      - uses: vsrupeshkumar/context-con@main
+      - uses: vsrupeshkumar/OPEN-AGENTIC@main
         with:
           mode: report
 `;
@@ -75,7 +75,7 @@ export function init(root: string, builtCli: string): Step[] {
 
   const other = existsSync(at(WORKFLOWS))
     ? readdirSync(at(WORKFLOWS)).find(
-        (f) => /\.ya?ml$/.test(f) && read(`${WORKFLOWS}/${f}`)!.includes('vsrupeshkumar/context-con'),
+        (f) => /\.ya?ml$/.test(f) && read(`${WORKFLOWS}/${f}`)!.includes('vsrupeshkumar/OPEN-AGENTIC'),
       )
     : undefined;
   if (other) steps.push({ path: `${WORKFLOWS}/${other}`, what: 'kept' });

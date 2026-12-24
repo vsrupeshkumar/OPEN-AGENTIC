@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test';
 import { enterApp } from './gate';
 
-test('the landing hero leads to the Meko Court, with no sign-in', async ({ page }) => {
+test('the landing hero leads to the past rulings, with no sign-in', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.clear();
@@ -15,12 +15,12 @@ test('the landing hero leads to the Meko Court, with no sign-in', async ({ page 
   });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('We show');
-  await page.getByRole('button', { name: 'Ask why in the Meko Court' }).first().click();
+  await page.getByRole('button', { name: 'See why plans were stopped' }).first().click();
   await expect(page).toHaveURL(/#\/app\/meko$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Why did the agent');
 });
 
-test('Meko Court: summary, docket, a ruling explained, run switch, Planck timeline', async ({ page }) => {
+test('Past rulings: summary, docket, a ruling explained, run switch, Planck timeline', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {

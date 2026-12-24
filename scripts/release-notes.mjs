@@ -79,7 +79,7 @@ if (isMain) {
     }
     console.log(`release check: ${tag} ok`);
   } else {
-    const repo = 'https://github.com/vsrupeshkumar/context-con';
+    const repo = 'https://github.com/vsrupeshkumar/OPEN-AGENTIC';
     process.stdout.write(notesFor(changelog, tag, repo) + '\n');
   }
 }

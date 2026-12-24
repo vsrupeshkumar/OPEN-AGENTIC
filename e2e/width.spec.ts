@@ -21,7 +21,7 @@ test('the landing bar fits when someone is signed in', async ({ page }) => {
   await enterApp(page);
   await page.goto('/#/');
   await expect(page.getByRole('button', { name: /^Dashboard/ })).toBeVisible();
-  for (const width of [320, 414, 768, 960, 1060, 1061, 1100, 1280]) {
+  for (const width of [320, 414, 768, 960, 1060, 1061, 1180, 1181, 1280]) {
     await page.setViewportSize({ width, height: 740 });
     expect(await overflow(page), `${width}px`).toBeLessThanOrEqual(0);
   }

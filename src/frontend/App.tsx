@@ -34,15 +34,17 @@ const Handoff = lazy(() => import('./views/Handoff').then((m) => ({ default: m.H
 const PlanCheck = lazy(() => import('./views/PlanCheck').then((m) => ({ default: m.PlanCheck })));
 const WebView = lazy(() => import('./views/Web').then((m) => ({ default: m.WebView })));
 const MekoCourt = lazy(() => import('./views/MekoCourt').then((m) => ({ default: m.MekoCourt })));
+const Court = lazy(() => import('./views/Court').then((m) => ({ default: m.Court })));
 const Incident = lazy(() => import('./views/Incident').then((m) => ({ default: m.Incident })));
 const Pulls = lazy(() => import('./views/Pulls').then((m) => ({ default: m.Pulls })));
 const Study = lazy(() => import('./views/Study').then((m) => ({ default: m.Study })));
 const Film = lazy(() => import('./film/Film').then((m) => ({ default: m.Film })));
 
 const APP_NAV: NavItem[] = [
+  { id: 'court', label: 'Ask the court' },
   { id: 'pulls', label: 'Pull requests' },
   { id: 'incident', label: 'Incident' },
-  { id: 'meko', label: 'Meko Court' },
+  { id: 'meko', label: 'Past rulings' },
   { id: 'plan', label: 'Plan check' },
   // The engine's other tools: one click away, out of a first visitor's way.
   { id: 'overview', label: 'Courtroom', lab: true },
@@ -297,7 +299,7 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
       {
         id: 'meko-why',
         label: 'Why did the agent do that?',
-        hint: 'Meko Court',
+        hint: 'Past rulings',
         icon: 'meko',
         run: () => navigate('meko'),
       },
@@ -362,9 +364,14 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
           className="link-button banner-reset"
           onClick={() => {
             if (
-              window.confirm('Reset the local engine? Cases, proposals, experiments and labels are cleared.')
+              window.confirm(
+                'Reset the local engine? Cases, proposals, experiments, labels and your changes to the court’s record are cleared.',
+              )
             )
-              void import('./sandbox/persist').then((m) => m.resetSandbox());
+              void Promise.all([import('./sandbox/persist'), import('../agentic/session')]).then(([m, c]) => {
+                c.session.startAgain();
+                m.resetSandbox();
+              });
           }}
         >
           Reset
@@ -391,6 +398,7 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
         />
         <ErrorBoundary label="This view" resetKey={active}>
           <Suspense fallback={<DotLoader />}>
+            {active === 'court' && <Court />}
             {active === 'meko' && <MekoCourt />}
             {active === 'study' && <Study />}
             {active === 'incident' && <Incident caseId={routeItem} onCase={(id) => onItem?.(id)} />}

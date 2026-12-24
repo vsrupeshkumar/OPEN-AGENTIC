@@ -2,23 +2,42 @@
 
 # ContextCourt
 
-### Your agents read the rules. Then they break them.
+### The court agents ask before they act.
 
-ContextCourt holds a coding agent to what your team already decided, and quotes the line it broke.
-Built on [Meko](https://mekodata.ai), the context layer from YugabyteDB.
+An open agentic site: a person, or another site's agent, asks whether a plan breaks something that was already decided.
+Agents read and restate. Code rules, and quotes both sides.
 
-[Watch it work](#watch-it-work) · [How it moves](#how-a-plan-moves-through-the-court) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
-
-[![Meko context](https://raw.githubusercontent.com/yugabyte/meko/main/assets/badges/meko-context.svg)](https://mekodata.ai)
+[Ask the court](#ask-the-court) · [Watch it work](#watch-it-work) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
 
 </div>
 
-![The landing page: "Your agents decided. We show you why."](docs/images/readme/landing.webp)
+![Ask the court: the chat with the agents that work for you](docs/open-agentic-web/court.png)
+
+Entered in the **Open Agentic Web Challenge** · [Submission](docs/open-agentic-web/SUBMISSION.md) ·
+[A gate for your own site](docs/open-agentic-web/COURT_GATE.md)
+
+## Ask the court
+
+```bash
+npm ci && npm run preview     # then open http://localhost:4173/#/app/court
+```
+
+- **Three agents run in your browser**, on the challenge's reference runtime and the model you choose: a clerk, a drafting
+  clerk and a registrar. You can also rule on a plan by hand, with no key and no model.
+- **No agent can decide a verdict.** STOP and CLEAR rest only on words you typed. An agent's rewording can at most ask for
+  a person.
+- **Nothing on the record changes until you confirm it**, in a dialog that names the past rulings it would turn.
+- **Other sites can ask too.** Their agent sends a plan and their own rules, and gets a ruling and a receipt.
+
+The network is [`context_court.hocon`](src/frontend/public/context_court.hocon). After editing it, rebuild the published files
+with the challenge's `build_network.mjs`, as its first lines say.
+
+## The same engine, in your repository
 
 **Try it on your own repository.** No account, no key, nothing sent anywhere:
 
 ```bash
-npx github:vsrupeshkumar/context-con scan
+npx github:vsrupeshkumar/OPEN-AGENTIC scan
 ```
 
 It reads the rules in your AGENTS.md, CLAUDE.md or Copilot instructions and shows which past changes broke each one. On Microsoft's
@@ -32,7 +51,7 @@ Aspire project, rebuilt from public data, it takes under a second:
 **Stop the next one before it happens:**
 
 ```bash
-npx github:vsrupeshkumar/context-con init
+npx github:vsrupeshkumar/OPEN-AGENTIC init
 ```
 
 Claude Code is then held to those rules before each edit and command, and every pull request is checked too
@@ -58,7 +77,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1168 / 1168** unit tests            | and 39 browser tests                                         |
+| **1201 / 1201** unit tests            | and 42 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -71,7 +90,7 @@ each one through the check, with five other real projects ([data and limits](ben
 approval because an agent followed yesterday's rule. The page shows what changed, which plans it touched, and the test that
 checks the fix. It was recorded on a [stand-in server, not Meko](docs/contextcon/INCIDENT.md).
 
-Entered in **ContextCon 2026–27** (Meko + YugabyteDB), theme 07 _Show Your Work_ ·
+The recorded court below is built on [Meko](https://mekodata.ai), and was entered in **ContextCon 2026–27** (Meko + YugabyteDB), theme 07 _Show Your Work_ ·
 [Submission](docs/contextcon/SUBMISSION.md) · [Architecture](docs/contextcon/ARCHITECTURE.md) ·
 [Audit report](docs/contextcon/AUDIT_REPORT.md)
 
@@ -219,7 +238,7 @@ the changed plan before offering it. It changes the plan's words; the agent stil
 You need Node 22.12.0 or newer. No account is needed for this part.
 
 ```bash
-git clone https://github.com/vsrupeshkumar/context-con.git && cd context-con
+git clone https://github.com/vsrupeshkumar/OPEN-AGENTIC.git && cd OPEN-AGENTIC
 npm ci
 npm run preview               # the pages above, at http://localhost:4173
 ```
@@ -649,15 +668,14 @@ for your decision. **Download report** saves the results as JSON. Covered by `se
 
 ## Against the judging criteria
 
-| Criterion (weight)        | Where to look                                                                                                                                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Use of Meko (30%)         | Datapacks, `memory_add`, `memory_promote`, `context_search` across memory and the knowledge base, conversations, artifacts, decision traces with reasoning and plan, an audit rebuilt from the datapack alone; six agents share one datapack ([how](#how-contextcourt-uses-meko)) |
-| Impact (25%)              | Coding agents break decisions they never saw. The check runs before the work, quotes both sides, and a second agent is stopped by the first agent's ruling ([problem](#the-problem))                                                                                              |
-| Technical execution (20%) | Dependency-free MCP client, a stand-in that refuses what Meko refuses, a read-only preflight against live schemas, 1168 / 1168 tests, safe re-runs, receipts that replay ([architecture](#architecture))                                                                          |
-| Innovation (15%)          | Absence-aware [recall](#when-a-decision-changes-recall): a changed decision finds the plans it breaks even when their rulings never read it; dated history shows how the same answer was ruled in every era ([science](#answers-that-changed-over-time))                          |
-| Presentation (10%)        | This README with its [diagrams](#how-a-plan-moves-through-the-court), the [audit report](docs/contextcon/AUDIT_REPORT.md), the [science report](docs/contextcon/SCIENCE_REPORT.md), the Meko Court view, the [submission](docs/contextcon/SUBMISSION.md) with the demo script     |
+| Criterion                    | Where to look                                                                                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Technological implementation | Three agents, six site actions, a two-way partner link, and a rule that a model's words can never pass or stop a plan ([how](docs/open-agentic-web/SUBMISSION.md#what-is-different-agents-read-code-rules)) |
+| Design                       | One page where the chat, the docket and the record are the same court, and which works with no key                                                                                                          |
+| Potential impact             | Any site can ask it, and [one file](docs/open-agentic-web/COURT_GATE.md) holds another site's agent to its own rules                                                                                        |
+| Quality of the idea          | A court between agents: a ruling with both sides quoted, a way through, and recall when a decision changes                                                                                                  |
 
-Theme 07's expected outcomes: a multi-agent system that makes real decisions (14 plan checks by six
+For ContextCon, theme 07's expected outcomes: a multi-agent system that makes real decisions (14 plan checks by six
 agents per run); traces for 10 or more decisions (14 per run); an "explain this decision" walkthrough
 for a non-technical reader (every decision in the report); an audit report generated from trace data
 (`AUDIT_REPORT.md`, rewritten by every run); replaying from a trace (every decision, every run); resuming a failed
@@ -682,14 +700,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1168 / 1168** (107 files) · coverage thresholds in CI                                                     |
-| Browser               | 39 Playwright tests in CI, 0 page errors                                                                    |
+| Unit tests            | **1201 / 1201** (108 files) · coverage thresholds in CI                                                     |
+| Browser               | 42 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1168 / 1168 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1201 / 1201 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -727,10 +745,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.21.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.22.0  | 2026-12-24 | An open agentic site: the court agents ask before they act                            |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |
 | 0.19.0  | 2026-12-24 | Real pull requests, checked against what maintainers had already said                 |

@@ -76,7 +76,7 @@ export function MekoCourt() {
         <span className="view-icon">
           <Icon name="meko" size={22} />
         </span>
-        <div className="eyebrow">Meko Court · show your work</div>
+        <div className="eyebrow">Past rulings · show your work</div>
         <h1>
           Why did the agent <em>do that?</em>
         </h1>

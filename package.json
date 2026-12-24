@@ -1,8 +1,8 @@
 {
   "name": "contextcourt-ai",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "private": true,
-  "description": "ContextCourt — a context court on Meko: agents decide, every ruling shows why, and replays from its trace.",
+  "description": "ContextCourt: the court agents ask before they act. Every ruling quotes both sides and replays from its receipt.",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
@@ -16,7 +16,7 @@
   "scripts": {
     "build": "npm run build:frontend",
     "build:cli": "vite build --config vite.cli.config.mts --logLevel warn",
-    "build:frontend": "vite build",
+    "build:frontend": "vite build && vite build --config vite.gate.config.mts --logLevel warn",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\"",
@@ -28,7 +28,7 @@
     "demo": "vite-node scripts/demo-scenarios.ts",
     "validate:registers": "node scripts/validate-registers.mjs",
     "build:registers": "node scripts/author-registers.mjs && node scripts/validate-registers.mjs",
-    "preview": "vite build && vite preview --port 4173 --strictPort",
+    "preview": "npm run build:frontend && vite preview --port 4173 --strictPort",
     "bench": "vite-node benchmarks/evaluate.ts",
     "bench:context": "vite-node benchmarks/context-efficiency-cli.ts",
     "bench:compare": "vite-node benchmarks/compare.ts",

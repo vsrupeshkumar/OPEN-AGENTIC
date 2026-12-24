@@ -5,10 +5,10 @@
 No account and no key. In any git repository:
 
 ```bash
-npx github:vsrupeshkumar/context-con scan          # which of your written rules past changes broke
-npx github:vsrupeshkumar/context-con scan --html report.html      # the same, as one page to send to someone
-npx github:vsrupeshkumar/context-con guard --base origin/main     # this branch; exit 2 on a break
-npx github:vsrupeshkumar/context-con init          # hold Claude Code and pull requests to them from now on
+npx github:vsrupeshkumar/OPEN-AGENTIC scan          # which of your written rules past changes broke
+npx github:vsrupeshkumar/OPEN-AGENTIC scan --html report.html      # the same, as one page to send to someone
+npx github:vsrupeshkumar/OPEN-AGENTIC guard --base origin/main     # this branch; exit 2 on a break
+npx github:vsrupeshkumar/OPEN-AGENTIC init          # hold Claude Code and pull requests to them from now on
 ```
 
 It reads AGENTS.md, CLAUDE.md and GEMINI.md in any folder, `.github/copilot-instructions.md`, and the Copilot, Cursor and Windsurf
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: vsrupeshkumar/context-con@main # pin a commit in real use
+      - uses: vsrupeshkumar/OPEN-AGENTIC@main # pin a commit in real use
         with:
           mode: report # say so, but do not fail; leave out to block
 ```

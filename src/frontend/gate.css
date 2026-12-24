@@ -58,7 +58,7 @@
   margin: 0 auto;
   padding: 8px 20px 40px;
 }
-@media (max-width: 1060px) {
+@media (max-width: 1180px) {
   .landing-jumps {
     display: none;
   }
