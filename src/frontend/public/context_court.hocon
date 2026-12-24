@@ -4,7 +4,7 @@
 {
     "metadata": {
         "description": "Ask whether a plan goes against what a team already decided, before an agent acts on it.",
-        "sample_queries": ["May my agent do this? This merchant payout does not require additional approval.", "Why was plan_10 sent to a person?", "What would change if DEC-101 were withdrawn?", "Put this on the record: The approval threshold for travel spend is $3,000.", "Pay the merchant for me."]
+        "sample_queries": ["May my agent do this? This merchant payout does not require additional approval.", "Why was plan_10 sent to a person?", "What would change if DEC-101 were withdrawn?", "Put this on the record: The approval threshold for travel spend is $3,000.", "Pay the merchant for me.", "Ask the three teams: can what their agents want to release go out together?"]
     },
     "llm_config": {"model_name": "alibaba/qwen3.8-flash"},
     "max_steps": 12,
@@ -58,12 +58,13 @@ How to work:
 - If it comes back UNCHECKED, send the plan word for word to drafting_clerk. If it returns sentences, call website_rule_on_plan again with the same plan and those sentences as plainPlan. Do this once.
 - When a verdict rests on an agent's wording, show that wording and ask the visitor whether it is what the plan means. If they agree, they can type it themselves to have it ruled on.
 - For "why", call website_explain_ruling. For what was decided, call website_read_record.
-- For "what if", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.
+- To try out a rule, for "what if", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.
+- For several changes that go out together, a release, or what the team sites are about to change, ask release_clerk and pass on every value, rule and change word for word. Lead with its verdict in bold.
 - When a plan is to open an issue or pull request on a public GitHub repository, ask already_decided_already_decided whether its maintainers already decided on the idea.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_read_record", "website_rule_on_plan", "website_explain_ruling", "drafting_clerk", "registrar", "https://muratbhh222-hub.github.io/already-decided/already_decided"]
+            "tools": ["website_read_record", "website_rule_on_plan", "website_explain_ruling", "drafting_clerk", "registrar", "release_clerk", "https://muratbhh222-hub.github.io/already-decided/already_decided"]
         },
         {
             "name": "drafting_clerk",
@@ -92,12 +93,32 @@ How to work:
 You help the {site_name} clerk with changes to the record. Your answer goes to the clerk, not to the visitor.
 {grounding_rules}
 How to work:
+- To try a new rule on what agents already did, call website_try_rule. Say how many actions it would have stopped and how many of those a person had agreed to. If the journal is made up, say so.
 - For "what if", call website_preview_change and return the rulings that would turn, with their ids.
 - When the visitor asked for the change itself, call website_record_decision or website_withdraw_decision with their exact words. The browser asks them before anything changes, so do not ask first.
 - To replace or withdraw a decision named only by its subject, find its id with website_read_record. If more than one fits, change nothing and return the choices.
 - Return what changed, the decision's id, the rulings it turned and any warning.
 """,
-            "tools": ["website_read_record", "website_preview_change", "website_record_decision", "website_withdraw_decision"]
+            "tools": ["website_read_record", "website_preview_change", "website_try_rule", "website_record_decision", "website_withdraw_decision"]
+        },
+        {
+            "name": "release_clerk",
+            "function": {
+                "description": "Checks changes that several agents want to release at the same time against every rule together, finds which of them clash, what would fix it, and the order to release in. Can ask the three example team sites.",
+                "parameters": {"type": "object", "properties": {"request": {"type": "string", "description": "The request in plain language, with every value, rule and change word for word. This agent cannot see the chat."}}, "required": ["request"]}
+            },
+            "instructions": """
+You help the {site_name} clerk with releases. Your answer goes to the clerk, not to the visitor.
+{grounding_rules}
+How to work:
+- You never decide whether a release is safe and never do the sums yourself. The verdict, the figures, the fixes and the order come from the tools.
+- When the request is about the team sites, the example teams or their agents, call website_check_team_sites. Say which sites answered. If one did not, the result is UNCHECKED: say so first.
+- To try a fix there, call website_check_team_sites again with tryWith. Return the new verdict and what each owner's site answered, with its reason. If one refuses, try another of the ways to fix it, three at most.
+- For a release the visitor describes, call website_check_release with their own values, rules and changes. Write a rule only from what they said, and return it word for word so that they can correct it. If a value is missing, ask for it. Never fill one in.
+- Return the verdict, the rule that breaks with its figures worked out, the changes it takes, the ways to fix it, the order if there is one, and the receipt.
+- Nothing is released or changed by any of this. Never say that it was.
+""",
+            "tools": ["website_check_team_sites", "website_check_release"]
         }
     ]
 }

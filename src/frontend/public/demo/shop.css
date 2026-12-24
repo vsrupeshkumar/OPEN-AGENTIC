@@ -1,3 +1,7 @@
+:root {
+  /* The chat panel of the runtime: its own grey is too light to read. */
+  --ns-muted: #505258;
+}
 body {
   margin: 0;
   background: #f7f8f9;
@@ -56,6 +60,29 @@ button {
   background: #1868db;
   color: #fff;
   cursor: pointer;
+}
+#send,
+#save {
+  margin: 12px 0;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ns-consent {
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.ns-consent-req {
+  font-style: italic;
+  margin: 8px 0;
+}
+.ns-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 button[value='no'] {
   background: #fff;

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import { readRule } from '../../src/core/prCheck';
 import { putOnRecord, readRecord } from '../../src/meko/clerk';
 import { openDatapack } from '../../src/meko/desk';
@@ -348,6 +349,9 @@ describe('the file npx and the Action run', () => {
 
   it('the Action never puts text from a pull request into its script', () => {
     const action = readFileSync(resolve(import.meta.dirname, '../../action.yml'), 'utf8');
-    expect(action.slice(action.indexOf('run: |'))).not.toContain('${{');
+    const { runs } = parseYaml(action) as { runs: { steps: Array<{ run?: string }> } };
+    const scripts = runs.steps.flatMap((x) => x.run ?? []);
+    expect(scripts).toHaveLength(2);
+    for (const x of scripts) expect(x).not.toContain('${{');
   });
 });

@@ -1,0 +1,76 @@
+{
+  "brand": "Checkout Engineering",
+  "networks": [
+    {
+      "name": "team_checkout",
+      "front_man": "checkout_desk",
+      "hocon": "./team_checkout.network.json",
+      "description": "Ask Checkout Engineering what it shares about the checkout service, and whether it could live with a change.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What does your agent want to change?",
+        "Could you live with a retry window of 55 seconds?",
+        "What do you share with other teams, and what do you keep?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "It answers other sites and asks none."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "team_checkout",
+    "front_man": "checkout_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1868db"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "team_checkout",
+        "front_man": "checkout_desk",
+        "aliases": [
+          "team_checkout",
+          "checkout_desk"
+        ],
+        "url": "team_checkout"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "describe_release_part",
+      "read_release_part",
+      "consider_change"
+    ]
+  }
+}

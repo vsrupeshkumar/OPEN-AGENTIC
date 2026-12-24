@@ -1,0 +1,31 @@
+{
+  "team": "Message Infrastructure",
+  "service": "messages",
+  "about": "We run the queue between the checkout and payments. A message can wait here until its batch is full.",
+  "values": {
+    "messages.max_queue_delay": {
+      "value": "10s",
+      "min": "1s",
+      "source": "messages/config.json",
+      "shared": true
+    },
+    "messages.alert_after": { "value": "45s", "source": "messages/on-call.json" }
+  },
+  "rules": [
+    {
+      "id": "MSG-3",
+      "rule": "messages.max_queue_delay <= messages.alert_after - 5s",
+      "because": "Past this, the person on call is woken for nothing.",
+      "tell": "Our alerts would go off for messages that are not late."
+    }
+  ],
+  "changes": [
+    {
+      "id": "B",
+      "by": "messages-agent",
+      "why": "Bigger batches cost less.",
+      "set": { "messages.max_queue_delay": "35s" },
+      "source": "messages/changes/B"
+    }
+  ]
+}

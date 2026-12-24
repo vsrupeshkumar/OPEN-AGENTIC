@@ -4,7 +4,7 @@ import { courtGate, type GatedEngine } from '../../src/agentic/gate';
 import { SAMPLE } from '../../src/agentic/sample';
 import { CourtSession, STORE_KEY, parseStored } from '../../src/agentic/session';
 import { pageActions } from '../../src/agentic/siteActions';
-import { rulingFromText, rulingInHash, rulingToText } from '../../src/agentic/share';
+import { rulingFromText, rulingToText, sentInHash } from '../../src/agentic/share';
 import { bridgeActions } from '../../src/agentic/bridgeActions';
 
 const NOW = new Date('2026-12-24T12:00:00Z');
@@ -222,8 +222,8 @@ describe('a ruling sent as a link', () => {
     ];
     for (const b of broken) expect(await rulingFromText(b)).toBeNull();
     expect(rulingToText(await visit().rule({ plan: PAYOUT }))).toBeNull();
-    expect(rulingInHash('#/app/court?ruling=abc')).toBe('abc');
-    expect(rulingInHash('#/app/meko?ruling=abc')).toBeNull();
+    expect(sentInHash('#/app/court?ruling=abc', 'ruling')).toBe('abc');
+    expect(sentInHash('#/app/meko?ruling=abc', 'ruling')).toBeNull();
   });
 });
 

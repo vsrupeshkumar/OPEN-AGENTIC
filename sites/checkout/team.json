@@ -1,0 +1,31 @@
+{
+  "team": "Checkout Engineering",
+  "service": "checkout",
+  "about": "We run the checkout. When a bank is slow, we send a payment message again until our retry window ends.",
+  "values": {
+    "checkout.retry_window": {
+      "value": "30s",
+      "min": "5s",
+      "source": "checkout/config.json",
+      "shared": true
+    },
+    "checkout.bank_limit": { "value": "90s", "source": "checkout/bank-contract.json" }
+  },
+  "rules": [
+    {
+      "id": "CHK-7",
+      "rule": "checkout.retry_window <= checkout.bank_limit",
+      "because": "The bank blocks us when we repeat a message for longer.",
+      "tell": "Our bank does not let us repeat a message for that long."
+    }
+  ],
+  "changes": [
+    {
+      "id": "A",
+      "by": "checkout-agent",
+      "why": "Fewer failed checkouts when the bank is slow.",
+      "set": { "checkout.retry_window": "70s" },
+      "source": "checkout/changes/A"
+    }
+  ]
+}

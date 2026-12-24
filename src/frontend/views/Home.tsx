@@ -183,25 +183,29 @@ export function Home(props: {
         <div>
           <span className="hero-chip reveal">
             <i aria-hidden="true" />
-            The court agents ask before they act
+            For teams whose agents ship at the same time
           </span>
           <h1 className="reveal d1">
-            Your agents{' '}
+            Every change{' '}
             <em>
-              <RotatingWord words={['decided.', 'planned.', 'answered.', 'shipped.']} />
+              <RotatingWord words={['passed.', 'merged.', 'shipped.', 'helped.']} />
             </em>
             <br />
-            We show
+            Together
             <br />
-            you why.
+            they broke it.
           </h1>
           <p className="hero-lede reveal d2">
-            ContextCourt stops a coding agent whose plan or pull request breaks something your team already
-            decided. When a decision changes, it finds the past plans that no longer hold.
+            When several agents change a system at once, each can be right and the result still wrong.
+            ContextCourt holds the whole release against every team’s rules, names the fewest changes that
+            clash, and gives you fixes it has already checked.
           </p>
           <div className="hero-actions reveal d3">
-            <a className="button primary cta" href="#/app/court">
-              <Icon name="courtroom" size={17} /> Ask the court
+            <a className="button primary cta" href="#/app/release">
+              <Icon name="release" size={17} /> Check a release
+            </a>
+            <a className="button ghost" href="#/app/court">
+              <Icon name="courtroom" size={15} /> Ask the court
             </a>
             <a className="button ghost" href="#/app/pulls">
               <Icon name="cross-issue" size={15} /> See real pull requests
@@ -225,7 +229,7 @@ export function Home(props: {
             </a>
           </div>
           <div className="hero-note reveal d3">
-            No sign-in for the court · real engine in this tab · answer in 2 minutes
+            No sign-in · real engine in this tab · three agent sites, asked live
           </div>
         </div>
         <div className="hero-art reveal d2" aria-hidden="true">
@@ -234,24 +238,24 @@ export function Home(props: {
           <div className="glass-tag dark tag-verdict">
             <div className="tag-head">
               <span>Verdict</span>
-              <b>Verified</b>
+              <b>Worked out</b>
             </div>
-            <div className="tag-value">Contradiction</div>
+            <div className="tag-value">Stop</div>
             <div className="tag-bar">
               <i />
             </div>
-            <div className="tag-foot">both sides quoted · receipt replays</div>
+            <div className="tag-foot">fewest changes named · receipt replays</div>
           </div>
-          <FieldAnnotations items={heroAnnotations(live)} />
+          <FieldAnnotations items={heroAnnotations()} />
           <div className="glass-tag tag-sources">
             <div className="tag-head">
               <span>Weighed</span>
-              <b>2 sources</b>
+              <b>3 teams</b>
             </div>
             <div className="tag-foot" style={{ opacity: 1, fontSize: 13 }}>
-              Decision record in Meko
+              Checkout, Messages
               <br />
-              Agent plan
+              and Payments
             </div>
           </div>
         </div>

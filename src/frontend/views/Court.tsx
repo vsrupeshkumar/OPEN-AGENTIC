@@ -10,6 +10,7 @@ import { basis, notCovered, onAgentWords, rulingWords, shown } from '../../agent
 import { session, type Change, type Filed } from '../../agentic/session';
 import { dialogContent, mountAssistant, openDialog, type AssistantStatus } from '../court/assistant';
 import { rulingFromText, rulingToText, type Reopened } from '../../agentic/share';
+import { Backtests } from '../court/Backtests';
 import { sharedRuling } from '../court/shared';
 import { Way } from './meko/Workbench';
 import '../court/court.css';
@@ -63,13 +64,15 @@ export function Court() {
         <Docket rulings={court.rulings} />
       </div>
       <TheRecord changes={court.changes.length} own={session.isOwn()} />
+      <Backtests />
 
       <section className="card" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask the court’s agents</h2>
         <p className="muted">
           Your messages and this page’s record go to the AI provider you choose. Your key stays in this
           browser and goes to that provider only. If you agree, a short question can also go to a partner
-          site. You confirm every change to the record first.
+          site: you see all of it first, with anything that looks private marked. You confirm every change to
+          the record.
         </p>
         <p id="assistant-status" role="status" className="muted small-print">
           {STATUS[status]}

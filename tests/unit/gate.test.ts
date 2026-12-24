@@ -28,6 +28,15 @@ describe('parseHash', () => {
     expect(parseHash('#detectors-h', VIEWS)).toEqual({ stage: 'landing' });
   });
 
+  it('opens a release example by its name, and never an odd one', () => {
+    const views = [...VIEWS, 'release'];
+    expect(parseHash('#/app/release/order', views)).toEqual({ stage: 'app', view: 'release', item: 'order' });
+    expect(parseHash('#/app/release', views)).toEqual({ stage: 'app', view: 'release' });
+    for (const odd of ['<b>', 'a', 'ORDER', 'x'.repeat(40)])
+      expect(parseHash(`#/app/release/${odd}`, views)).toEqual({ stage: 'app', view: 'release' });
+    expect(guard({ stage: 'app', view: 'release' }, false)).toEqual({ stage: 'app', view: 'release' });
+  });
+
   it('round-trips every route it produces', () => {
     const routes: Route[] = [
       { stage: 'landing' },

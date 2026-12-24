@@ -2,32 +2,59 @@
 
 # ContextCourt
 
-### The court agents ask before they act.
+### Every change passes. Together they break. Find out before the release.
 
-An open agentic site: a person, or another site's agent, asks whether a plan breaks something that was already decided.
-Agents read and restate. Code rules, and quotes both sides.
+Several coding agents each make a change that is fine on its own. ContextCourt asks every team's own website, checks all the changes together, and shows
+which ones break something, how to mend it, and in which order to release. Agents ask and explain. Code decides.
 
-[Ask the court](#ask-the-court) · [Watch it work](#watch-it-work) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
+[Check a release](#check-a-release) · [Ask the court](#ask-the-court) · [Quickstart](#quickstart) · [Use it with your agent](#put-it-in-front-of-a-coding-agent) · [Measured numbers](#measured-numbers) · [What is not proven yet](#status-what-is-real-and-what-is-not-yet)
 
 </div>
 
-![A plan is stopped: both sides quoted, and a way through that was already checked](docs/open-agentic-web/court.png)
+![Three changes pass alone. Together they charge customers twice](docs/open-agentic-web/release.png)
 
-Entered in the **Open Agentic Web Challenge** · [Submission](docs/open-agentic-web/SUBMISSION.md) ·
-[A gate for your own site](docs/open-agentic-web/COURT_GATE.md)
+Entered in the **Open Agentic Web Challenge** · [Submission](docs/open-agentic-web/SUBMISSION.md) · [For judges](docs/open-agentic-web/JUDGES.md) ·
+[How it is built](docs/open-agentic-web/ARCHITECTURE.md) · [What exists already](docs/open-agentic-web/RESEARCH.md) · [A pilot](docs/open-agentic-web/PILOT.md)
+
+## Check a release
+
+```bash
+npm ci && npm run preview     # then open http://localhost:4173/#/app/release
+```
+
+Checkout's agent lets a payment be retried for 70 seconds. Messaging's agent lets a message wait 35. Payments' agent forgets a payment after 100. Each is fine,
+and so is every pair. With all three, a repeat arrives after the first was forgotten, and the customer is charged twice.
+
+- **The smallest group to blame**, with the sum: 100 s is kept and 115 s is needed.
+- **Repairs, each checked again**, and put to the site of the team that owns the value. It answers from rules it does not show.
+- **A safe order**, because a release can be fine at both ends and broken in the middle.
+- **In your repository**, over branches or all open pull requests:
+
+```bash
+npx github:vsrupeshkumar/OPEN-AGENTIC release init
+npx github:vsrupeshkumar/OPEN-AGENTIC release compose --base main branch-a branch-b branch-c
+```
+
+On 6,000 made-up releases answered by a separate reference, it stopped all 1,131 bad ones and none of the 4,869 good ones. Checking each change alone let 198 bad
+ones through. No company uses it yet. [The manual](docs/open-agentic-web/RELEASE_CHECK.md) · [How it was measured](benchmarks/release/README.md) ·
+[The open format](spec/release-1/README.md)
 
 ## Ask the court
+
+One plan at a time: a person, or another site's agent, asks whether it breaks something that was already decided.
 
 ```bash
 npm ci && npm run preview     # then open http://localhost:4173/#/app/court
 ```
 
-- **Three agents run in your browser**, on the challenge's reference runtime and the model you choose: a clerk, a drafting
+- **Agents run in your browser**, on the challenge's reference runtime and the model you choose: a clerk, a drafting
   clerk and a registrar. You can also rule on a plan by hand, with no key and no model.
 - **No agent can decide a verdict.** STOP and CLEAR rest only on words you typed. An agent's rewording can at most ask for
   a person.
 - **Nothing on the record changes until you confirm it**, in a dialog that names the past rulings it would turn.
 - **Rule by your own rules**, pasted one per line, and send a ruling as a link that the other browser works out again.
+- **See the whole message** an agent sends to another site, with private details marked. The usual card stops at 140 characters.
+- **Try a rule on what agents already did**, and see which actions you had agreed to it would have stopped.
 - **Other sites can ask too.** Their agent sends a plan and their own rules, and gets a ruling and a receipt.
 
 The network is [`context_court.hocon`](src/frontend/public/context_court.hocon). After editing it, rebuild the published files
@@ -78,7 +105,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1206 / 1206** unit tests            | and 44 browser tests                                         |
+| **1662 / 1662** unit tests            | and 61 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -701,14 +728,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1206 / 1206** (108 files) · coverage thresholds in CI                                                     |
-| Browser               | 44 Playwright tests in CI, 0 page errors                                                                    |
+| Unit tests            | **1662 / 1662** (119 files) · coverage thresholds in CI                                                     |
+| Browser               | 61 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1206 / 1206 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1662 / 1662 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -746,10 +773,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.22.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.23.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.23.0  | 2026-12-24 | Check a release: changes that are each fine, held together, with repairs and an order  |
 | 0.22.0  | 2026-12-24 | An open agentic site: the court agents ask before they act                            |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |
 | 0.20.0  | 2026-12-24 | `scan` and a GitHub Action: hold any repository to the rules it already wrote         |
