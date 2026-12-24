@@ -1,85 +1,87 @@
-# ContextCourt: the court agents ask before they act
+# ContextCourt: find the break that no single change contains
 
-Entry for the [Open Agentic Web Challenge](https://agentic-web-challenge.devpost.com/).
+Entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 
 ## In one sentence
 
-An open agentic site that any person or any other site's agent can ask, "does this plan break something that was already
-decided?", and that answers with both sides quoted and a receipt that can be checked.
+When several agents each make a change that is fine on its own, ContextCourt asks every team's site, checks all the changes together, and shows
+exactly which ones break something, how to mend it, and in which order to release.
 
 ## The problem
 
-Agents are starting to act for people: they pay, refund, change limits and merge code. They act on instructions and never
-see the decision someone made last month. A second language model asked to check the first can be talked round, and it
-cannot show its working.
+Three teams each have a coding agent. Checkout's agent lets a payment be retried for 70 seconds, not 30. Messaging's agent lets a message wait 35
+seconds, not 10. Payments' agent forgets a finished payment after 100 seconds, not 120. Every change is reasonable. Every change passes its tests.
+Every two of them are fine together.
+
+With all three, a repeated payment can arrive 105 seconds after the first, five seconds after the system has forgotten it. **The customer is charged
+twice.** No agent was wrong, and no team could see it, because the rule spans three repositories.
 
 ## What it does
 
-- **Rules on a plan.** STOP, REVIEW, CLEAR or UNCHECKED, with the plan's words beside the decision's words. UNCHECKED is
-  never called a pass.
-- **Offers a way through.** When it stops a plan, it puts the decision's own words in, checks the result, and shows that.
-- **Shows what a change would turn.** Withdraw or replace a decision and it names the past rulings that no longer hold.
-- **Rules by your own rules.** Paste up to 40, one per line. The page names any it cannot read, so none protects you only in
-  appearance.
-- **Sends a ruling that checks itself.** A link carries the plan and the rules. The browser that opens it works the ruling out
-  again and says whether it comes to the same receipt.
-- **Shows what agents tell other sites.** The usual consent card stops at 140 characters. Here the visitor sees the whole
-  message, with addresses, numbers and keys marked, and "Always allow" stops applying when something private turns up.
-- **Tries a rule on what already happened.** Open a journal of what agents did, write a rule, and see which actions it would
-  have stopped, and which of those a person had agreed to.
-- **Answers other sites.** Another site's agent can send a plan and _its own_ rules, and get a ruling back.
+![Three changes pass alone. Together they charge customers twice](release.png)
 
-## What is different: agents read, code rules
+- **Asks each team's own website.** Three agentic sites, each with its own agents and private rules, answer through the bridge of their agent network.
+- **Finds the smallest group to blame**, and shows the sum: 100 s is kept, and 115 s is needed.
+- **Runs it.** A simulated payment system with those settings really does charge twice. Nothing on the screen is a stored answer.
+- **Offers repairs, each checked again:** retry for 55 s, wait 20 s, or remember for 115 s. Then it asks the team that owns the value whether it could live with that. One says
+  no, because of a rule only it can see.
+- **Finds a safe order**, since a release can be fine at both ends and broken in the middle, and says what cannot be undone alone.
+- **Reads policy sentences** into draft rules, and asks back when a sentence could mean two things.
 
-Three agents run in the visitor's browser: a **clerk** who talks to people, a **drafting clerk** who puts a loose plan in
-plain sentences, and a **registrar** who changes the record. None of them can decide a verdict.
+The same engine runs from the command line, as a GitHub Action over all open pull requests, and as one file for any page.
 
-A model's wording also cannot pass or stop anything. STOP and CLEAR rest only on words the visitor, or the calling site,
-wrote. The page compares the plan an agent hands in with what the visitor really typed. If they differ, the most that
-wording can do is ask for a person. If they match, the visitor's whole message is ruled on, so an agent cannot leave out
-the sentence that conflicts. All 16 combinations are [tested](../../tests/unit/agentic-court.test.ts).
+A second case is ordinary software: one agent removes a field from an API, another updates the website, and a third program nobody mentioned still
+reads it. The answer is a release in steps, worked out and tried on running code.
 
-## How it meets the requirements
+## Agents ask, code decides
 
-| Requirement                  | Where                                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Public agent network `.json` | `context_court.network.json`, built from [`context_court.hocon`](../../src/frontend/public/context_court.hocon) |
-| Runtime in the browser       | [`runtime/`](../../src/frontend/public/runtime), the challenge's reference runtime, copied unchanged            |
-| Interface for people         | `#/app/court`: chat, docket and record. Ruling by hand needs no key                                             |
-| Interface for agents         | `agent-manifest.json` and the [bridge](../../src/agentic/bridgeActions.ts), which shares two reads              |
-| Choose the model and key     | Settings under the chat, in the runtime. The default router is Otari                                            |
-| Interacts with the website   | [Seven site actions](../../src/agentic/siteActions.ts) on the same docket and record the visitor uses           |
-| Calls another agentic site   | [Already Decided](https://muratbhh222-hub.github.io/already-decided/), after the visitor agrees                 |
-| Asks before anything final   | Changing the record opens a dialog that names the past rulings it would turn                                    |
+Five agents run in the visitor's browser. The clerk talks to people, the release clerk asks the team sites, and the others help with
+[single plans](COURT_GATE.md). None of them can decide a verdict. The page works it out, and the agents explain it.
 
-## The gap we found
+UNCHECKED is never shown as a pass. If one site is down, the answer is "not checked", not "clear".
 
-We read the public files of 215 agentic sites linked from the challenge repository on 24 December 2026. 194 served a consent
-card that cuts an agent's message at 140 characters, and 193 served code that shows no further card after "Always allow". An
-agent could put a visitor's address in character 200 and the visitor would agree without seeing it. One call,
-`borderCheck(engine)`, shows the whole message on any site with that card. [How it works, and what it misses](COURT_GATE.md).
+## Measured
 
-## A tool for other sites
+| What                                                                                    | Result        |
+| --------------------------------------------------------------------------------------- | ------------- |
+| Bad releases stopped, of 6,000 made up and answered by a separate reference             | 1,131 / 1,131 |
+| Good releases stopped                                                                   | 0 / 4,869     |
+| Bad ones let through when each change is checked alone, against the same rules          | 198           |
+| Repairs offered that keep every rule                                                    | 3,653 / 3,653 |
+| Checking 10,000 rules, with the explanation                                             | 8 ms          |
+| First visit to verdict, asking three sites on three origins on one machine              | 1.1 s         |
+| Policy sentences by another writer, measured once: read right, asked back, read wrong   | 58, 12, 10 of 80 |
 
-[`court-gate.js`](../../src/agentic/gate.ts) is one file, served beside the page. Any site on the reference runtime can copy
-it and hold its irreversible actions to its own rules before the visitor is asked. It uses no model and no server, and it
-can only refuse: it never confirms. [How to use it](COURT_GATE.md), and a made-up shop that uses it at `demo/shop.html`.
+[How, with the weak spots and the raw numbers](../../benchmarks/release/README.md).
+
+## For the community
+
+- [`release/1` and `release-exchange/1`](../../spec/release-1/README.md): two small open formats, with 76 worked cases to test a checker in any language
+- `contextcourt-release.js`: the engine as one file, and `team-site.js`, which makes a team's page answer other sites
+- [Three sample agentic sites](../../sites) to copy
+- [A command line and a GitHub Action](RELEASE_CHECK.md)
+- [`court-gate.js`](COURT_GATE.md): holds another agentic site's irreversible actions to that site's own rules, and shows the whole of a message before it leaves
+
+## Who it is for
+
+Companies where several teams use coding agents on services that depend on each other. The first step is [a pilot](PILOT.md) that looks back over old merges, before anything is
+blocked. [What exists already, and what this adds](RESEARCH.md).
 
 ## What was updated during the submission period
 
-The project existed before the period opened on 11 November 2026. The first commit is dated 27 October 2026, and versions
-0.1.0 and 0.2.0 came before. Everything after that is in the [changelog](../../CHANGELOG.md), from 0.3.0 (3 December) on.
-For this challenge, 0.22.0 added the agent network, the browser runtime, the court page, the bridge, the partner call and
-the gate. The same engine was also entered in ContextCon 2026–27; that entry is a different part of the project, described
-in [its own submission](../contextcon/SUBMISSION.md).
+The project existed before the period opened on 11 November 2026: its first commit is dated 27 October 2026. Everything for this challenge was made in the period.
+Version 0.22.0 added the agent network, the browser runtime, the court page and the bridge. Version 0.23.0 added the release check, the three team sites, the exchange, the
+command line and Action for releases, the formats and the policy reader. The [changelog](../../CHANGELOG.md) lists all of it. An earlier part of the project was entered in ContextCon
+2026–27, and is described in [its own submission](../contextcon/SUBMISSION.md).
 
 ## Limits
 
-- The engine reads statements, not every way of putting things. On 40 conflicts in natural wording it stopped
-  22 and marked the rest for a person or as unchecked. It stopped none of the 120 harmless plans.
-- It does not understand exceptions such as "unless the customer is a member", so a rule with one can stop too much.
-- The sample record is a made-up payments team. Your changes to it stay in your browser.
-- A caller's rules are taken at their word: the court checks the plan, not who wrote the rules.
+- It checks declared values against declared rules. A rule nobody wrote down is not checked.
+- The companies, sites and releases in the demonstration are made up. No company uses this yet.
+- On the public demo page the three sites share one address. The address list can point to separate hosts, and the tests use three origins.
+- Any tool that evaluates the merged settings finds the same broken rule. The blame, the repairs, the owners' answers and the order are what is added.
+
+[More limits](RELEASE_CHECK.md#limits) · [How it is built](ARCHITECTURE.md) · [Requirement by requirement](COMPLIANCE.md) · [For judges](JUDGES.md)
 
 ## Built with
 

@@ -1,6 +1,6 @@
 {
   "name": "contextcourt-ai",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "ContextCourt: the court agents ask before they act. Every ruling quotes both sides and replays from its receipt.",
   "license": "MIT",
