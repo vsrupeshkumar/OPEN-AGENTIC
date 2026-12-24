@@ -959,6 +959,44 @@ tr.bad .combo-bar {
   line-height: 1.5;
 }
 
+.rel-words {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin-top: 40px;
+}
+.rel-words textarea {
+  height: auto;
+  padding: 12px 16px;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+.rel-words dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--cc-background-neutral);
+}
+.rel-words dt {
+  color: var(--cc-text-subtle);
+}
+.rel-words dd {
+  margin: 0;
+}
+.rel-words pre {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--cc-surface-sunken);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rel-words-ask {
+  font-size: 18px;
+}
+
 /* What it could be worth */
 .impact-two {
   display: grid;

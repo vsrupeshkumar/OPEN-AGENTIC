@@ -22,6 +22,7 @@ import {
 import { madeUpDay, openJournal, tryRules } from './backtest';
 import { shown } from './court';
 import { recordedWhy } from './recorded';
+import { CHECK_RELEASE, checkTeamSites, listedPeers } from './releaseActions';
 import { session as visit, type Change, type CourtSession, type Filed, type Flip } from './session';
 import { butFor } from './why';
 
@@ -178,6 +179,8 @@ export function pageActions(session: CourtSession): ActionDefinition[] {
       inputSchema: object({ id: text('The decision’s id from website_read_record.', 80) }, ['id']),
       execute: async (a: { id: string }) => entered(session, { kind: 'withdraw', id: a.id.trim() }),
     },
+    CHECK_RELEASE,
+    checkTeamSites(listedPeers),
   ];
 }
 

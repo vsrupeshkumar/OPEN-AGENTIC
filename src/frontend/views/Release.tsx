@@ -19,6 +19,7 @@ import { Moments, Order } from '../release/Moments';
 import { useSites } from '../release/sites';
 import { Crossings, SitesStrip } from '../release/SitesStrip';
 import { OwnFile, Receipt, Speed } from '../release/Tools';
+import { Words } from '../release/Words';
 import {
   budgets,
   changedHere,
@@ -138,6 +139,7 @@ function Workspace({ scene, detail }: { scene: Scene; detail: boolean }) {
         <section className="card">
           <OwnFile start={PAYMENTS} onOpen={setOwn} />
         </section>
+        <Words />
       </>
     );
   if (!file || !w)

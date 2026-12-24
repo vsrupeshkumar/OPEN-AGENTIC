@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# This pull request together with the other open ones, against the rules on the
+# base branch. Files are read out of git. Nothing from a pull request is run.
+# Needs CLI, BASE_REF, NUMBER, MODE, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_STEP_SUMMARY.
+set -euo pipefail
+MOST=50
+
+git fetch --quiet --no-tags origin "+refs/heads/$BASE_REF:refs/contextcourt/base"
+page="$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base="$BASE_REF" \
+  -f sort=updated -f direction=desc -F per_page=100 --jq '.[].number')"
+others="$(grep -vx "$NUMBER" <<< "$page" || true)"
+count="$(grep -c . <<< "$others" || true)"
+if [ "$count" -gt "$MOST" ]; then
+  echo "Checked with the $MOST pull requests updated last, of at least $count." | tee -a "$GITHUB_STEP_SUMMARY"
+  others="$(head -n "$MOST" <<< "$others")"
+fi
+
+names=()
+for n in "$NUMBER" $others; do
+  # Closed since the list was read, or not to be fetched: say so, and go on without it.
+  if git fetch --quiet --no-tags origin "+refs/pull/$n/head:refs/contextcourt/pr-$n"; then
+    names+=("pr-$n=refs/contextcourt/pr-$n")
+  elif [ "$n" = "$NUMBER" ]; then
+    echo "This pull request could not be fetched."
+    exit 1
+  else
+    echo "Checked without pull request $n, which could not be fetched." | tee -a "$GITHUB_STEP_SUMMARY"
+  fi
+done
+
+code=0
+node "$CLI" release compose --base refs/contextcourt/base "${names[@]}" --of "pr-$NUMBER" --markdown \
+  >> "$GITHUB_STEP_SUMMARY" || code=$?
+node "$CLI" release compose --base refs/contextcourt/base "${names[@]}" --of "pr-$NUMBER" || true
+if [ "$MODE" = report ] && [ "$code" -ge 2 ]; then exit 0; fi
+exit "$code"

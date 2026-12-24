@@ -287,3 +287,16 @@ test('nothing on these pages keeps out a screen reader or a keyboard', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await audit('a team site');
 });
+
+test('a rule in words is read, and a vague one gets a question back', async ({ page }) => {
+  await page.goto('/#/app/release/own');
+  const read = page.getByRole('status', { name: 'How it was read' });
+  await expect(read).toContainText('Approval by finance');
+  await expect(read).toContainText('the transaction is covered by an active agreement');
+  await expect(read).toContainText('"confirmed": false');
+  const box = page.getByRole('textbox', { name: 'The sentence' });
+  await box.fill('Large payments need approval.');
+  await expect(read).toContainText('What exactly does “Large” mean here?');
+  await box.fill('Uploads must not exceed 25 MB.');
+  await expect(read).toContainText('at most 25,000,000 bytes');
+});

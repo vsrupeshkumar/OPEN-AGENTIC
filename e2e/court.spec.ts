@@ -11,7 +11,7 @@ test('the landing page leads to the court, and a plan is ruled on by hand', asyn
   await page.getByRole('link', { name: 'Ask the court' }).first().click();
   await expect(page).toHaveURL(/#\/app\/court$/);
   await expect(page.locator('#assistant-status')).toContainText('AI provider key');
-  await expect(page.getByText('7 website actions connected')).toBeVisible();
+  await expect(page.getByText('9 website actions connected')).toBeVisible();
   await page.getByRole('button', { name: 'Rule on it', exact: true }).click();
   const ruling = page.getByRole('status', { name: 'Latest ruling' });
   await expect(ruling).toContainText('Stop');
@@ -106,6 +106,58 @@ test('an agent asks for a ruling, and only the visitor’s own words stop a plan
   await expect(ruling).toContainText('A way through');
   expect(asked[0]).toContain('REVIEW');
   await expect.poll(() => asked[1] ?? '').toContain('STOP');
+});
+
+test('the clerk hands a release to the release clerk, which asks the three team sites', async ({ page }) => {
+  // A script stands in for the model and only picks which tool to call. The sites and the answer are real.
+  const given: string[] = [];
+  await page.route('https://api.otari.ai/**', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (!route.request().url().endsWith('/chat/completions'))
+      return route.fulfill({ status: 200, headers, json: { data: [] } });
+    const body = route.request().postDataJSON() as {
+      messages: Array<{ role: string; content: string }>;
+      tools?: Array<{ function: { name: string } }>;
+    };
+    const last = body.messages[body.messages.length - 1]!;
+    if (last.role === 'tool') given.push(last.content);
+    const tools = (body.tools ?? []).map((t) => t.function.name);
+    const pick = ['release_clerk', 'website_check_team_sites'].find((t) => tools.includes(t));
+    const delta =
+      last.role === 'tool' || !pick
+        ? { content: last.role === 'tool' ? `The tool said: ${last.content.slice(0, 200)}` : 'No tool.' }
+        : {
+            tool_calls: [
+              {
+                index: 0,
+                id: `call_${pick}`,
+                type: 'function',
+                function: {
+                  name: pick,
+                  arguments: pick === 'release_clerk' ? '{"request":"Ask the three teams."}' : '{}',
+                },
+              },
+            ],
+          };
+    const chunk = (d: object, f: string | null) =>
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: d, finish_reason: f }] })}\n\n`;
+    await route.fulfill({
+      status: 200,
+      headers: { ...headers, 'Content-Type': 'text/event-stream' },
+      body: `${chunk(delta, null)}${chunk({}, 'tool_calls' in delta ? 'tool_calls' : 'stop')}data: [DONE]\n\n`,
+    });
+  });
+  await page.goto('/#/app/court');
+  await page.locator('#ns-key').fill('not-a-real-key');
+  await page.locator('#ns-apply').click();
+  await page.locator('#ns-input').fill('Can what the three teams want to release go out together?');
+  await page.locator('#ns-send').click();
+  await expect.poll(() => given.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  expect(given[0]).toContain('100s >= 115s is false');
+  expect(given[0]).toContain('"answered":true');
+  expect(given[0]).not.toContain('"answered":false');
+  expect(given[1]).toContain('STOP');
 });
 
 test('a visitor’s own rules stop a plan, and the ruling checks out in someone else’s browser', async ({

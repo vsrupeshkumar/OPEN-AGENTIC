@@ -170,26 +170,50 @@ export function repairsOf(release: Release, limit = 20_000): Repairs {
   // Or some of the changes wait for another release.
   const near = all.filter((c) => !c.spec.keep && [...c.set.keys()].some((k) => involved.has(k)));
   let left = 0;
+  /** Offer the release without these, when what is left keeps every rule. */
+  const leave = (out_: ReadonlySet<Change>): boolean => {
+    tries++;
+    const on = all.filter((c) => !out_.has(c));
+    if (on.some((c) => c.spec.after?.some((a) => [...out_].some((x) => x.spec.id === a)))) return false;
+    const get = stateWith(release, on);
+    if (release.atoms.some((a) => bad.has(a.id) && tryAtom(a, get).on !== true)) return false;
+    const r = checkRelease(release, on, { explain: false });
+    if (r.broken.length) return false;
+    left++;
+    out.push({
+      kind: 'leave out',
+      moves: [],
+      without: [...out_].map((c) => c.spec.id),
+      keeps: on.length / all.length,
+      teams: [...new Set([...out_].flatMap((c) => c.spec.owner ?? []))].sort(),
+      verdict: r.verdict,
+    });
+    return true;
+  };
   for (let size = 1; size <= Math.min(near.length, 3) && !left; size++)
     for (const g of groups(near.length, size)) {
-      if (++tries > limit * 2 || left >= 4) break;
-      const out_ = new Set(g.map((i) => near[i]!));
-      const on = all.filter((c) => !out_.has(c));
-      if (on.some((c) => c.spec.after?.some((a) => [...out_].some((x) => x.spec.id === a)))) continue;
-      const get = stateWith(release, on);
-      if (release.atoms.some((a) => bad.has(a.id) && tryAtom(a, get).on !== true)) continue;
-      const r = checkRelease(release, on, { explain: false });
-      if (r.broken.length) continue;
-      left++;
-      out.push({
-        kind: 'leave out',
-        moves: [],
-        without: [...out_].map((c) => c.spec.id),
-        keeps: (all.length - size) / all.length,
-        teams: [...new Set([...out_].flatMap((c) => c.spec.owner ?? []))].sort(),
-        verdict: r.verdict,
-      });
+      if (tries > limit * 2 || left >= 4) break;
+      leave(new Set(g.map((i) => near[i]!)));
     }
+  if (!left && near.length > 3) {
+    // More than three have to wait. Hold them all back, then let in each one that still fits.
+    const wait = new Set(near);
+    const holds = () => {
+      const get = stateWith(
+        release,
+        all.filter((c) => !wait.has(c)),
+      );
+      return release.atoms.every((a) => !bad.has(a.id) || tryAtom(a, get).on === true);
+    };
+    for (const c of near) {
+      if (++tries > limit * 3) break;
+      wait.delete(c);
+      if (!holds()) wait.add(c);
+    }
+    if (wait.size < all.length) leave(wait);
+  }
+  // Moves of more than three values at once were not tried.
+  if (!out.length && mine.length > 3) complete = false;
   const rank = { adjust: 0, 'ask another team': 1, 'leave out': 2 };
   out.sort(
     (a, b) =>

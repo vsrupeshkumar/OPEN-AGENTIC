@@ -109,7 +109,7 @@ export interface Problem {
   why: string;
 }
 
-export const LIMITS = { values: 200_000, rules: 200_000, changes: 2000, text: 2000, sets: 200 };
+export const LIMITS = { values: 400_000, rules: 200_000, changes: 2000, text: 2000, sets: 200 };
 const NAME = /^[A-Za-z_]\w*(?:[./-]\w+)*$/;
 const ID = /^[\w.:@/#-]{1,120}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

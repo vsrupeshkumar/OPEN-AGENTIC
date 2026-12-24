@@ -1,0 +1,4692 @@
+[
+ {
+  "name": "three changes, each fine, that break a sum together",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {
+     "value": "120s"
+    },
+    "retry": {
+     "value": "30s"
+    },
+    "queue": {
+     "value": "10s"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep >= retry + queue + 10s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "retry": "70s"
+     }
+    },
+    {
+     "id": "b",
+     "set": {
+      "queue": "35s"
+     }
+    },
+    {
+     "id": "c",
+     "set": {
+      "keep": "100s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "a",
+      "b",
+      "c"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "exactly on the bound is fine",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {
+     "value": "100s"
+    },
+    "retry": {
+     "value": "30s"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep >= retry + 10s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "retry": "90s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {}
+  }
+ },
+ {
+  "name": "exactly on a strict bound is not",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {
+     "value": "100s"
+    },
+    "retry": {
+     "value": "30s"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep > retry + 10s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "retry": "90s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "a"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "tenths are exact: 0.1 + 0.2 is 0.3",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "x": {
+     "value": 0.1
+    },
+    "y": {
+     "value": 0
+    },
+    "z": {
+     "value": 0.3
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "x + y <= z"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "y": 0.2
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {}
+  }
+ },
+ {
+  "name": "units are converted, not compared as written",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {
+     "value": "2 min"
+    },
+    "retry": {
+     "value": "30s"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep >= retry"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "retry": "110s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a KiB is more than a kB",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "limit": {
+     "value": "1 KiB"
+    },
+    "size": {
+     "value": "1 kB"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "size < limit"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "limit": "1000 B"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "a"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "a value nobody knows is never clear",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {},
+    "retry": {
+     "value": "30s"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep >= retry"
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "retry": "10s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "UNCHECKED",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a rule that cannot be read is never clear",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "keep": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "keep >="
+    }
+   ],
+   "changes": [
+    {
+     "id": "a",
+     "set": {
+      "keep": 2
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "UNCHECKED",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a change no rule speaks about is not checked",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "a": {
+     "value": 1
+    },
+    "b": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a >= 1"
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "b": 9
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "UNCHECKED",
+   "broken": {}
+  }
+ },
+ {
+  "name": "two changes that disagree need a person",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "a": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a <= 9"
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "a": 2
+     }
+    },
+    {
+     "id": "y",
+     "set": {
+      "a": 3
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "REVIEW",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a reading nobody agreed to can ask, and not stop",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "a": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a <= 9",
+     "confirmed": false
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "a": 10
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "REVIEW",
+   "broken": {
+    "R": [
+     [
+      "x"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "a rule that has ended is not held",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2027-02-01",
+   "values": {
+    "a": {
+     "value": 1
+    },
+    "b": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a <= 9",
+     "until": "2027-02-01"
+    },
+    {
+     "id": "S",
+     "rule": "a <= 99"
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "a": 10
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a rule that starts today is",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2027-02-01",
+   "values": {
+    "a": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a <= 9",
+     "from": "2027-02-01"
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "a": 10
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "x"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "a replaced rule is not held",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "a": {
+     "value": 1
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "a <= 9"
+    },
+    {
+     "id": "S",
+     "rule": "a <= 20",
+     "supersedes": [
+      "R"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "a": 10
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {}
+  }
+ },
+ {
+  "name": "a condition brought about by one change and broken by another",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "worker.reads": {
+     "value": true
+    },
+    "api.serves": {
+     "value": true
+    },
+    "worker.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "if worker.on and worker.reads then api.serves"
+    }
+   ],
+   "changes": [
+    {
+     "id": "start",
+     "set": {
+      "worker.on": true
+     }
+    },
+    {
+     "id": "drop",
+     "set": {
+      "api.serves": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "start",
+      "drop"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "a version range",
+  "release": {
+   "contextcourt": "release/1",
+   "values": {
+    "api": {
+     "value": "2.1.0"
+    }
+   },
+   "rules": [
+    {
+     "id": "R",
+     "rule": "api satisfies \"^2.1.0\""
+    }
+   ],
+   "changes": [
+    {
+     "id": "x",
+     "set": {
+      "api": "3.0.0"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R": [
+     [
+      "x"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9000",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "40s"
+    },
+    "s1.n": {
+     "value": "50s"
+    },
+    "s2.n": {
+     "value": "15s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s0.n, s2.n) - s1.n <= 24s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "39s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "5s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s0.n": "48s",
+      "f0.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9001",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "30s"
+    },
+    "s1.n": {
+     "value": "6s"
+    },
+    "s2.n": {
+     "value": "64s"
+    },
+    "s3.n": {
+     "value": "20s"
+    },
+    "s4.n": {
+     "value": "35s"
+    },
+    "s5.n": {
+     "value": "15s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s3.n != s4.n"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s0.n >= 23s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "45s",
+      "s5.n": "29s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "21s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s3.n": "67s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "s4.n": "58s",
+      "s0.n": "9s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9002",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "41s"
+    },
+    "s1.n": {
+     "value": "40s"
+    },
+    "s2.n": {
+     "value": "45s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s0.n >= 15s or s1.n <= 15s"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s0.n, s1.n) - s2.n <= 58s"
+    },
+    {
+     "id": "R2",
+     "rule": "not (f1.on and s1.n < 3s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "13s",
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "16s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f0.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C0"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9003",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "14s"
+    },
+    "s1.n": {
+     "value": "50s"
+    },
+    "s2.n": {
+     "value": "30s"
+    },
+    "s3.n": {
+     "value": "15s"
+    },
+    "s4.n": {
+     "value": "36s"
+    },
+    "s5.n": {
+     "value": "48s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s4.n < 12s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true,
+      "s1.n": "22s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "28s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s5.n": "1s",
+      "s2.n": "41s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9004",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "44s"
+    },
+    "s1.n": {
+     "value": "57s"
+    },
+    "s2.n": {
+     "value": "31s"
+    },
+    "s3.n": {
+     "value": "49s"
+    },
+    "s4.n": {
+     "value": "28s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s0.n >= 20s or s4.n <= 20s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "70s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "57s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "UNCHECKED",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9005",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "12s"
+    },
+    "s1.n": {
+     "value": "57s"
+    },
+    "s2.n": {
+     "value": "30s"
+    },
+    "s3.n": {
+     "value": "61s"
+    },
+    "s4.n": {
+     "value": "55s"
+    },
+    "s5.n": {
+     "value": "23s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s4.n != s0.n"
+    },
+    {
+     "id": "R1",
+     "rule": "f1.on == f0.on unless s2.n > 11s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s5.n": "74s",
+      "s1.n": "39s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s4.n": "19s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "22s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9006",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "17s"
+    },
+    "s1.n": {
+     "value": "30s"
+    },
+    "s2.n": {
+     "value": "55s"
+    },
+    "s3.n": {
+     "value": "10s"
+    },
+    "s4.n": {
+     "value": "46s"
+    },
+    "s5.n": {
+     "value": "18s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "2 * s3.n + s1.n <= 85s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s4.n": "36s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s5.n": "4s",
+      "s0.n": "47s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "42s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "s2.n": "46s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9007",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "55s"
+    },
+    "s1.n": {
+     "value": "29s"
+    },
+    "s2.n": {
+     "value": "64s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f0.on then s1.n >= 23s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "15s",
+      "s0.n": "31s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "69s",
+      "f1.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9008",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "41s"
+    },
+    "s1.n": {
+     "value": "51s"
+    },
+    "s2.n": {
+     "value": "17s"
+    },
+    "s3.n": {
+     "value": "13s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f1.on then s3.n >= 27s"
+    },
+    {
+     "id": "R1",
+     "rule": "if f1.on then s0.n >= 8s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "37s",
+      "s1.n": "58s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "41s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "49s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": false,
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9009",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "16s"
+    },
+    "s1.n": {
+     "value": "61s"
+    },
+    "s2.n": {
+     "value": "5s"
+    },
+    "s3.n": {
+     "value": "47s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f1.on and s1.n < 22s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "23s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "53s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9010",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "36s"
+    },
+    "s1.n": {
+     "value": "23s"
+    },
+    "s2.n": {
+     "value": "39s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s2.n < 5s)"
+    },
+    {
+     "id": "R1",
+     "rule": "s2.n >= 10s or s0.n <= 10s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s1.n": "45s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "68s",
+      "s0.n": "65s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9011",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "17s"
+    },
+    "s1.n": {
+     "value": "45s"
+    },
+    "s2.n": {
+     "value": "58s"
+    },
+    "s3.n": {
+     "value": "28s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f0.on == f0.on unless s0.n > 27s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "40s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "34s",
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "78s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9012",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "10s"
+    },
+    "s1.n": {
+     "value": "13s"
+    },
+    "s2.n": {
+     "value": "32s"
+    },
+    "s3.n": {
+     "value": "45s"
+    },
+    "s4.n": {
+     "value": "40s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s2.n >= 8s or s4.n <= 8s"
+    },
+    {
+     "id": "R1",
+     "rule": "s2.n >= s1.n + s0.n + 2s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "68s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "54s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R1": [
+     [
+      "C1"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9013",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "36s"
+    },
+    "s1.n": {
+     "value": "34s"
+    },
+    "s2.n": {
+     "value": "27s"
+    },
+    "s3.n": {
+     "value": "26s"
+    },
+    "s4.n": {
+     "value": "50s"
+    },
+    "s5.n": {
+     "value": "54s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s5.n, s4.n) - s1.n <= 42s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "50s",
+      "s3.n": "35s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true,
+      "s5.n": "76s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s4.n": "71s",
+      "s1.n": "45s"
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "s2.n": "10s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9014",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "58s"
+    },
+    "s1.n": {
+     "value": "40s"
+    },
+    "s2.n": {
+     "value": "59s"
+    },
+    "s3.n": {
+     "value": "51s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f1.on and s2.n < 0s)"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s3.n, s0.n) - s2.n <= 12s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "58s",
+      "s2.n": "77s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s3.n": "5s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9015",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "42s"
+    },
+    "s1.n": {
+     "value": "15s"
+    },
+    "s2.n": {
+     "value": "18s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n >= 22s or s2.n <= 22s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": false,
+      "s0.n": "55s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "13s",
+      "f0.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9016",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "31s"
+    },
+    "s1.n": {
+     "value": "64s"
+    },
+    "s2.n": {
+     "value": "25s"
+    },
+    "s3.n": {
+     "value": "26s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f0.on then s0.n >= 24s"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s0.n, s3.n) - s1.n <= 6s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "13s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "28s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "75s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s3.n": "64s"
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "f1.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9017",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "42s"
+    },
+    "s1.n": {
+     "value": "6s"
+    },
+    "s2.n": {
+     "value": "8s"
+    },
+    "s3.n": {
+     "value": "42s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s0.n < 5s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s0.n": "13s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "13s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9018",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "16s"
+    },
+    "s1.n": {
+     "value": "14s"
+    },
+    "s2.n": {
+     "value": "53s"
+    },
+    "s3.n": {
+     "value": "9s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n >= 3s or s3.n <= 3s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s1.n": "68s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "66s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9019",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "42s"
+    },
+    "s1.n": {
+     "value": "38s"
+    },
+    "s2.n": {
+     "value": "13s"
+    },
+    "s3.n": {
+     "value": "51s"
+    },
+    "s4.n": {
+     "value": "48s"
+    },
+    "s5.n": {
+     "value": "46s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s4.n, s2.n) - s3.n <= 54s"
+    },
+    {
+     "id": "R1",
+     "rule": "s1.n != s2.n"
+    },
+    {
+     "id": "R2",
+     "rule": "s2.n >= 1s or s4.n <= 1s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s4.n": "19s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "72s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": false,
+      "s2.n": "44s"
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "s1.n": "80s",
+      "s0.n": "25s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9020",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "52s"
+    },
+    "s1.n": {
+     "value": "57s"
+    },
+    "s2.n": {
+     "value": "11s"
+    },
+    "s3.n": {
+     "value": "29s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f0.on == f1.on unless s0.n > 25s"
+    },
+    {
+     "id": "R1",
+     "rule": "not (f1.on and s3.n < 4s)"
+    },
+    {
+     "id": "R2",
+     "rule": "s2.n != s3.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "34s",
+      "s1.n": "63s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s3.n": "80s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s2.n": "72s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9021",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "48s"
+    },
+    "s1.n": {
+     "value": "11s"
+    },
+    "s2.n": {
+     "value": "55s"
+    },
+    "s3.n": {
+     "value": "57s"
+    },
+    "s4.n": {
+     "value": "17s"
+    },
+    "s5.n": {
+     "value": "47s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f1.on then s3.n >= 13s"
+    },
+    {
+     "id": "R1",
+     "rule": "f1.on == f0.on unless s1.n > 7s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s5.n": "21s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "49s",
+      "s3.n": "29s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "63s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s0.n": "34s",
+      "s4.n": "29s"
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "f1.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9022",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "14s"
+    },
+    "s1.n": {
+     "value": "59s"
+    },
+    "s2.n": {
+     "value": "37s"
+    },
+    "s3.n": {
+     "value": "50s"
+    },
+    "s4.n": {
+     "value": "51s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f1.on == f1.on unless s1.n > 27s"
+    },
+    {
+     "id": "R1",
+     "rule": "f0.on == f1.on unless s2.n > 9s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "62s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "27s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9023",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "11s"
+    },
+    "s1.n": {
+     "value": "48s"
+    },
+    "s2.n": {
+     "value": "19s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f0.on then s1.n >= 24s"
+    },
+    {
+     "id": "R1",
+     "rule": "f0.on == f1.on unless s1.n > 9s"
+    },
+    {
+     "id": "R2",
+     "rule": "if f0.on then s0.n >= 26s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": false,
+      "s1.n": "7s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "11s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s2.n": "2s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C0",
+      "C1"
+     ]
+    ],
+    "R1": [
+     [
+      "C0",
+      "C1"
+     ]
+    ],
+    "R2": [
+     [
+      "C0"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9024",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "32s"
+    },
+    "s1.n": {
+     "value": "35s"
+    },
+    "s2.n": {
+     "value": "38s"
+    },
+    "s3.n": {
+     "value": "35s"
+    },
+    "s4.n": {
+     "value": "26s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f1.on and s0.n < 5s)"
+    },
+    {
+     "id": "R1",
+     "rule": "if f1.on then s4.n >= 17s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s1.n": "78s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "60s",
+      "s4.n": "8s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true,
+      "s2.n": "11s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R1": [
+     [
+      "C1",
+      "C2"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9025",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "38s"
+    },
+    "s1.n": {
+     "value": "17s"
+    },
+    "s2.n": {
+     "value": "62s"
+    },
+    "s3.n": {
+     "value": "63s"
+    },
+    "s4.n": {
+     "value": "45s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f1.on then s4.n >= 23s"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s2.n >= 23s"
+    },
+    {
+     "id": "R2",
+     "rule": "2 * s2.n + s1.n <= 145s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s1.n": "42s",
+      "s2.n": "19s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "56s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s3.n": "43s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9026",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "5s"
+    },
+    "s1.n": {
+     "value": "42s"
+    },
+    "s2.n": {
+     "value": "20s"
+    },
+    "s3.n": {
+     "value": "58s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "2 * s2.n + s3.n <= 105s"
+    },
+    {
+     "id": "R1",
+     "rule": "f0.on == f0.on unless s1.n > 21s"
+    },
+    {
+     "id": "R2",
+     "rule": "if f1.on then s3.n >= 9s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "14s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "4s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f0.on": false,
+      "s1.n": "14s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9027",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "59s"
+    },
+    "s1.n": {
+     "value": "51s"
+    },
+    "s2.n": {
+     "value": "52s"
+    },
+    "s3.n": {
+     "value": "43s"
+    },
+    "s4.n": {
+     "value": "6s"
+    },
+    "s5.n": {
+     "value": "12s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f0.on == f1.on unless s3.n > 16s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "24s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "65s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "60s",
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9028",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "48s"
+    },
+    "s1.n": {
+     "value": "26s"
+    },
+    "s2.n": {
+     "value": "30s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n >= 17s or s2.n <= 17s"
+    },
+    {
+     "id": "R1",
+     "rule": "s1.n >= 12s or s0.n <= 12s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "29s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": false,
+      "s0.n": "57s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "11s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C2"
+     ]
+    ],
+    "R1": [
+     [
+      "C2"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9029",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "63s"
+    },
+    "s1.n": {
+     "value": "46s"
+    },
+    "s2.n": {
+     "value": "44s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f1.on then s1.n >= 14s"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s0.n, s2.n) - s1.n <= 30s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s1.n": "4s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "22s",
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s2.n": "3s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C0",
+      "C2"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9030",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "56s"
+    },
+    "s1.n": {
+     "value": "55s"
+    },
+    "s2.n": {
+     "value": "53s"
+    },
+    "s3.n": {
+     "value": "49s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n >= 15s or s3.n <= 15s"
+    },
+    {
+     "id": "R1",
+     "rule": "not (f0.on and s2.n < 10s)"
+    },
+    {
+     "id": "R2",
+     "rule": "s1.n >= 2s or s2.n <= 2s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "66s",
+      "s2.n": "42s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "42s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f0.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9031",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "27s"
+    },
+    "s1.n": {
+     "value": "16s"
+    },
+    "s2.n": {
+     "value": "45s"
+    },
+    "s3.n": {
+     "value": "21s"
+    },
+    "s4.n": {
+     "value": "43s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s0.n != s4.n"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s0.n, s1.n) - s3.n <= 38s"
+    },
+    {
+     "id": "R2",
+     "rule": "if f1.on then s3.n >= 9s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": true,
+      "s3.n": "18s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "42s",
+      "s0.n": "79s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R1": [
+     [
+      "C1"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9032",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "21s"
+    },
+    "s1.n": {
+     "value": "30s"
+    },
+    "s2.n": {
+     "value": "63s"
+    },
+    "s3.n": {
+     "value": "57s"
+    },
+    "s4.n": {
+     "value": "7s"
+    },
+    "s5.n": {
+     "value": "25s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "sum(s*.n) < 270s"
+    },
+    {
+     "id": "R1",
+     "rule": "not (f0.on and s5.n < 15s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "38s",
+      "s2.n": "58s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true,
+      "s3.n": "31s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s5.n": "2s",
+      "s1.n": "18s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9033",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "55s"
+    },
+    "s1.n": {
+     "value": "62s"
+    },
+    "s2.n": {
+     "value": "32s"
+    },
+    "s3.n": {
+     "value": "14s"
+    },
+    "s4.n": {
+     "value": "52s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s2.n >= 12s or s4.n <= 12s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s4.n": "49s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9034",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "60s"
+    },
+    "s1.n": {
+     "value": "64s"
+    },
+    "s2.n": {
+     "value": "64s"
+    },
+    "s3.n": {
+     "value": "5s"
+    },
+    "s4.n": {
+     "value": "60s"
+    },
+    "s5.n": {
+     "value": "38s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s2.n >= 5s or s1.n <= 5s"
+    },
+    {
+     "id": "R1",
+     "rule": "not (f1.on and s4.n < 7s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s5.n": "35s",
+      "s3.n": "3s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s4.n": "66s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "8s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s1.n": "54s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9035",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "23s"
+    },
+    "s1.n": {
+     "value": "47s"
+    },
+    "s2.n": {
+     "value": "27s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "2 * s0.n + s2.n <= 75s"
+    },
+    {
+     "id": "R1",
+     "rule": "s2.n != s1.n"
+    },
+    {
+     "id": "R2",
+     "rule": "s0.n >= 5s or s2.n <= 5s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "59s",
+      "s2.n": "42s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "46s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C0"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9036",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "13s"
+    },
+    "s1.n": {
+     "value": "12s"
+    },
+    "s2.n": {
+     "value": "33s"
+    },
+    "s3.n": {
+     "value": "63s"
+    },
+    "s4.n": {
+     "value": "10s"
+    },
+    "s5.n": {
+     "value": "21s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "sum(s*.n) < 230s"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s4.n >= 11s"
+    },
+    {
+     "id": "R2",
+     "rule": "sum(s*.n) < 260s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s4.n": "4s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "26s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R1": [
+     [
+      "C0"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9037",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "54s"
+    },
+    "s1.n": {
+     "value": "62s"
+    },
+    "s2.n": {
+     "value": "63s"
+    },
+    "s3.n": {
+     "value": "24s"
+    },
+    "s4.n": {
+     "value": "26s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s3.n < 20s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s3.n": "15s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s4.n": "41s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s0.n": "30s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9038",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "28s"
+    },
+    "s1.n": {
+     "value": "33s"
+    },
+    "s2.n": {
+     "value": "54s"
+    },
+    "s3.n": {
+     "value": "14s"
+    },
+    "s4.n": {
+     "value": "31s"
+    },
+    "s5.n": {
+     "value": "29s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s3.n, s4.n) - s5.n <= 28s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s4.n": "10s",
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "47s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "16s",
+      "s2.n": "19s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9039",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "22s"
+    },
+    "s1.n": {
+     "value": "25s"
+    },
+    "s2.n": {
+     "value": "53s"
+    },
+    "s3.n": {
+     "value": "51s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f1.on then s0.n >= 17s"
+    },
+    {
+     "id": "R1",
+     "rule": "s3.n >= 25s or s2.n <= 25s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "8s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "12s",
+      "s3.n": "45s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true,
+      "s2.n": "21s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C0",
+      "C2"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9040",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "17s"
+    },
+    "s1.n": {
+     "value": "40s"
+    },
+    "s2.n": {
+     "value": "24s"
+    },
+    "s3.n": {
+     "value": "42s"
+    },
+    "s4.n": {
+     "value": "46s"
+    },
+    "s5.n": {
+     "value": "38s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s0.n < 20s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "48s",
+      "s2.n": "35s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "11s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s0.n": "8s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9041",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "18s"
+    },
+    "s1.n": {
+     "value": "37s"
+    },
+    "s2.n": {
+     "value": "22s"
+    },
+    "s3.n": {
+     "value": "32s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f1.on == f1.on unless s0.n > 3s"
+    },
+    {
+     "id": "R1",
+     "rule": "sum(s*.n) < 230s"
+    },
+    {
+     "id": "R2",
+     "rule": "max(s1.n, s2.n) - s0.n <= 48s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s3.n": "54s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "79s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s0.n": "72s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R1": [
+     [
+      "C1",
+      "C2",
+      "C3"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9042",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "41s"
+    },
+    "s1.n": {
+     "value": "63s"
+    },
+    "s2.n": {
+     "value": "20s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "if f0.on then s2.n >= 4s"
+    },
+    {
+     "id": "R1",
+     "rule": "s0.n >= 28s or s1.n <= 28s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "52s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "53s",
+      "s1.n": "43s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f0.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9043",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "15s"
+    },
+    "s1.n": {
+     "value": "30s"
+    },
+    "s2.n": {
+     "value": "7s"
+    },
+    "s3.n": {
+     "value": "24s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s2.n, s3.n) - s1.n <= 30s"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s1.n >= 0s"
+    },
+    {
+     "id": "R2",
+     "rule": "f1.on == f0.on unless s1.n > 15s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "73s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "4s",
+      "s1.n": "45s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9044",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "32s"
+    },
+    "s1.n": {
+     "value": "49s"
+    },
+    "s2.n": {
+     "value": "53s"
+    },
+    "s3.n": {
+     "value": "39s"
+    },
+    "s4.n": {
+     "value": "41s"
+    },
+    "s5.n": {
+     "value": "54s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n >= 18s or s4.n <= 18s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true,
+      "s2.n": "52s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "31s",
+      "s0.n": "76s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s3.n": "51s",
+      "s5.n": "37s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9045",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "33s"
+    },
+    "s1.n": {
+     "value": "57s"
+    },
+    "s2.n": {
+     "value": "44s"
+    },
+    "s3.n": {
+     "value": "43s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s0.n != s2.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s1.n": "18s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "60s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s3.n": "21s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9046",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "59s"
+    },
+    "s1.n": {
+     "value": "40s"
+    },
+    "s2.n": {
+     "value": "55s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s1.n != s0.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "70s",
+      "s2.n": "63s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": false,
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "78s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9047",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "11s"
+    },
+    "s1.n": {
+     "value": "10s"
+    },
+    "s2.n": {
+     "value": "9s"
+    },
+    "s3.n": {
+     "value": "51s"
+    },
+    "s4.n": {
+     "value": "37s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s3.n != s2.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s3.n": "25s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s4.n": "31s",
+      "s1.n": "75s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9048",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "24s"
+    },
+    "s1.n": {
+     "value": "8s"
+    },
+    "s2.n": {
+     "value": "17s"
+    },
+    "s3.n": {
+     "value": "28s"
+    },
+    "s4.n": {
+     "value": "27s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s2.n != s4.n"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s1.n >= 0s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "39s",
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "43s",
+      "s0.n": "29s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "56s",
+      "s4.n": "32s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f0.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9049",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "37s"
+    },
+    "s1.n": {
+     "value": "26s"
+    },
+    "s2.n": {
+     "value": "18s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "sum(s*.n) < 120s"
+    },
+    {
+     "id": "R1",
+     "rule": "max(s1.n, s2.n) - s0.n <= 22s"
+    },
+    {
+     "id": "R2",
+     "rule": "s2.n != s1.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s2.n": "42s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s0.n": "76s",
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "19s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C1"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9050",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "49s"
+    },
+    "s1.n": {
+     "value": "32s"
+    },
+    "s2.n": {
+     "value": "27s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s0.n != s1.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "5s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": true,
+      "s0.n": "17s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "59s",
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9051",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "38s"
+    },
+    "s1.n": {
+     "value": "57s"
+    },
+    "s2.n": {
+     "value": "34s"
+    },
+    "s3.n": {
+     "value": "27s"
+    },
+    "s4.n": {
+     "value": "58s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f0.on == f0.on unless s2.n > 11s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f1.on": false,
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "68s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s4.n": "33s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9052",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "25s"
+    },
+    "s1.n": {
+     "value": "21s"
+    },
+    "s2.n": {
+     "value": "35s"
+    },
+    "s3.n": {
+     "value": "61s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s1.n < 7s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s2.n": "28s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "f1.on": false,
+      "s0.n": "14s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s3.n": "41s",
+      "s1.n": "78s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9053",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "27s"
+    },
+    "s1.n": {
+     "value": "10s"
+    },
+    "s2.n": {
+     "value": "36s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f1.on == f0.on unless s0.n > 28s"
+    },
+    {
+     "id": "R1",
+     "rule": "s1.n != s0.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s0.n": "16s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s1.n": "52s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "75s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "f1.on": false
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": false
+  }
+ },
+ {
+  "name": "made up from seed 9054",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "44s"
+    },
+    "s1.n": {
+     "value": "29s"
+    },
+    "s2.n": {
+     "value": "10s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s0.n, s2.n) - s1.n <= 24s"
+    },
+    {
+     "id": "R1",
+     "rule": "s2.n != s1.n"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "72s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s0.n": "52s",
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s1.n": "39s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C1"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9055",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "35s"
+    },
+    "s1.n": {
+     "value": "63s"
+    },
+    "s2.n": {
+     "value": "28s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "max(s2.n, s0.n) - s1.n <= 46s"
+    },
+    {
+     "id": "R1",
+     "rule": "not (f1.on and s0.n < 17s)"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "65s",
+      "f0.on": true
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s2.n": "21s",
+      "f1.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9056",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "21s"
+    },
+    "s1.n": {
+     "value": "13s"
+    },
+    "s2.n": {
+     "value": "28s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f0.on == f1.on unless s2.n > 29s"
+    },
+    {
+     "id": "R1",
+     "rule": "if f1.on then s1.n >= 10s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "43s",
+      "f1.on": false
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s2.n": "61s"
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s1.n": "44s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9057",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "23s"
+    },
+    "s1.n": {
+     "value": "16s"
+    },
+    "s2.n": {
+     "value": "14s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": true
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "f1.on == f1.on unless s2.n > 14s"
+    },
+    {
+     "id": "R1",
+     "rule": "s1.n != s0.n"
+    },
+    {
+     "id": "R2",
+     "rule": "max(s2.n, s1.n) - s0.n <= 26s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "f0.on": false,
+      "s2.n": "11s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f1.on": false,
+      "s0.n": "18s"
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "80s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R2": [
+     [
+      "C2"
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "name": "made up from seed 9058",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "64s"
+    },
+    "s1.n": {
+     "value": "37s"
+    },
+    "s2.n": {
+     "value": "9s"
+    },
+    "s3.n": {
+     "value": "29s"
+    },
+    "s4.n": {
+     "value": "40s"
+    },
+    "s5.n": {
+     "value": "6s"
+    },
+    "f0.on": {
+     "value": true
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "s2.n != s1.n"
+    },
+    {
+     "id": "R1",
+     "rule": "if f0.on then s0.n >= 29s"
+    },
+    {
+     "id": "R2",
+     "rule": "f1.on == f0.on unless s4.n > 18s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s0.n": "34s",
+      "s2.n": "64s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "s5.n": "4s",
+      "f1.on": true
+     }
+    },
+    {
+     "id": "C2",
+     "set": {
+      "s1.n": "79s",
+      "f0.on": false
+     }
+    },
+    {
+     "id": "C3",
+     "set": {
+      "s4.n": "41s"
+     }
+    },
+    {
+     "id": "C4",
+     "set": {
+      "s3.n": "45s"
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "CLEAR",
+   "broken": {},
+   "order": true
+  }
+ },
+ {
+  "name": "made up from seed 9059",
+  "release": {
+   "contextcourt": "release/1",
+   "on": "2026-12-24",
+   "values": {
+    "s0.n": {
+     "value": "10s"
+    },
+    "s1.n": {
+     "value": "43s"
+    },
+    "s2.n": {
+     "value": "57s"
+    },
+    "s3.n": {
+     "value": "19s"
+    },
+    "s4.n": {
+     "value": "34s"
+    },
+    "f0.on": {
+     "value": false
+    },
+    "f1.on": {
+     "value": false
+    }
+   },
+   "rules": [
+    {
+     "id": "R0",
+     "rule": "not (f0.on and s0.n < 28s)"
+    },
+    {
+     "id": "R1",
+     "rule": "s3.n != s4.n"
+    },
+    {
+     "id": "R2",
+     "rule": "sum(s*.n) < 190s"
+    }
+   ],
+   "changes": [
+    {
+     "id": "C0",
+     "set": {
+      "s3.n": "69s",
+      "s1.n": "51s"
+     }
+    },
+    {
+     "id": "C1",
+     "set": {
+      "f0.on": true
+     }
+    }
+   ]
+  },
+  "expect": {
+   "verdict": "STOP",
+   "broken": {
+    "R0": [
+     [
+      "C1"
+     ]
+    ],
+    "R2": [
+     [
+      "C0"
+     ]
+    ]
+   }
+  }
+ }
+]

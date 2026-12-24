@@ -664,4 +664,14 @@ describe('the release made for timing', () => {
     live.set(r.changes[0]!.set);
     expect(live.worked - before).toBe(1);
   });
+
+  it('leaves out more than three changes when that is what it takes', () => {
+    const p = makeUp(4895);
+    const o = openRelease(p.file);
+    if (!o.ok) throw new Error();
+    const { repairs } = repairsOf(o.release);
+    expect(repairs.map((r) => [r.kind, r.without, r.verdict])).toEqual([
+      ['leave out', ['C0', 'C1', 'C2', 'C4'], expect.any(String)],
+    ]);
+  });
 });

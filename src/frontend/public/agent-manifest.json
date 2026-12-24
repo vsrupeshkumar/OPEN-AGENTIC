@@ -14,7 +14,8 @@
         "Why was plan_10 sent to a person?",
         "What would change if DEC-101 were withdrawn?",
         "Put this on the record: The approval threshold for travel spend is $3,000.",
-        "Pay the merchant for me."
+        "Pay the merchant for me.",
+        "Ask the three teams: can what their agents want to release go out together?"
       ]
     }
   ],
@@ -78,7 +79,9 @@
       "preview_change",
       "try_rule",
       "record_decision",
-      "withdraw_decision"
+      "withdraw_decision",
+      "check_release",
+      "check_team_sites"
     ]
   }
 }

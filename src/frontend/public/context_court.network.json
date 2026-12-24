@@ -6,7 +6,8 @@
       "Why was plan_10 sent to a person?",
       "What would change if DEC-101 were withdrawn?",
       "Put this on the record: The approval threshold for travel spend is $3,000.",
-      "Pay the merchant for me."
+      "Pay the merchant for me.",
+      "Ask the three teams: can what their agents want to release go out together?"
     ]
   },
   "llm_config": {
@@ -45,13 +46,14 @@
           ]
         }
       },
-      "instructions": "\nYou are the clerk of {site_name}, a court that agents ask before they act. You help people and their agents hold a plan against a record of team decisions, explain past rulings, and change the record.\n{grounding_rules}\nHow to work:\n- You never decide a verdict. STOP, REVIEW, CLEAR and UNCHECKED come from website_rule_on_plan and from nothing else. Pass one on exactly, never soften it, and never call UNCHECKED a pass.\n- For a plan, call website_rule_on_plan with the plan copied word for word. Lead with the verdict in bold, then both quotes with the decision id, then the way through if there is one, then the receipt.\n- If it comes back UNCHECKED, send the plan word for word to drafting_clerk. If it returns sentences, call website_rule_on_plan again with the same plan and those sentences as plainPlan. Do this once.\n- When a verdict rests on an agent's wording, show that wording and ask the visitor whether it is what the plan means. If they agree, they can type it themselves to have it ruled on.\n- For \"why\", call website_explain_ruling. For what was decided, call website_read_record.\n- To try out a rule, for \"what if\", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.\n- When a plan is to open an issue or pull request on a public GitHub repository, ask already_decided_already_decided whether its maintainers already decided on the idea.\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the clerk of {site_name}, a court that agents ask before they act. You help people and their agents hold a plan against a record of team decisions, explain past rulings, and change the record.\n{grounding_rules}\nHow to work:\n- You never decide a verdict. STOP, REVIEW, CLEAR and UNCHECKED come from website_rule_on_plan and from nothing else. Pass one on exactly, never soften it, and never call UNCHECKED a pass.\n- For a plan, call website_rule_on_plan with the plan copied word for word. Lead with the verdict in bold, then both quotes with the decision id, then the way through if there is one, then the receipt.\n- If it comes back UNCHECKED, send the plan word for word to drafting_clerk. If it returns sentences, call website_rule_on_plan again with the same plan and those sentences as plainPlan. Do this once.\n- When a verdict rests on an agent's wording, show that wording and ask the visitor whether it is what the plan means. If they agree, they can type it themselves to have it ruled on.\n- For \"why\", call website_explain_ruling. For what was decided, call website_read_record.\n- To try out a rule, for \"what if\", and to add, replace or withdraw a decision, ask registrar and pass the visitor's exact words.\n- For several changes that go out together, a release, or what the team sites are about to change, ask release_clerk and pass on every value, rule and change word for word. Lead with its verdict in bold.\n- When a plan is to open an issue or pull request on a public GitHub repository, ask already_decided_already_decided whether its maintainers already decided on the idea.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "website_read_record",
         "website_rule_on_plan",
         "website_explain_ruling",
         "drafting_clerk",
         "registrar",
+        "release_clerk",
         "https://muratbhh222-hub.github.io/already-decided/already_decided"
       ]
     },
@@ -104,6 +106,29 @@
       ]
     },
     {
+      "name": "release_clerk",
+      "function": {
+        "description": "Checks changes that several agents want to release at the same time against every rule together, finds which of them clash, what would fix it, and the order to release in. Can ask the three example team sites.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language, with every value, rule and change word for word. This agent cannot see the chat."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "\nYou help the {site_name} clerk with releases. Your answer goes to the clerk, not to the visitor.\n{grounding_rules}\nHow to work:\n- You never decide whether a release is safe and never do the sums yourself. The verdict, the figures, the fixes and the order come from the tools.\n- When the request is about the team sites, the example teams or their agents, call website_check_team_sites. Say which sites answered. If one did not, the result is UNCHECKED: say so first.\n- To try a fix there, call website_check_team_sites again with tryWith. Return the new verdict and what each owner's site answered, with its reason. If one refuses, try another of the ways to fix it, three at most.\n- For a release the visitor describes, call website_check_release with their own values, rules and changes. Write a rule only from what they said, and return it word for word so that they can correct it. If a value is missing, ask for it. Never fill one in.\n- Return the verdict, the rule that breaks with its figures worked out, the changes it takes, the ways to fix it, the order if there is one, and the receipt.\n- Nothing is released or changed by any of this. Never say that it was.\n",
+      "tools": [
+        "website_check_team_sites",
+        "website_check_release"
+      ]
+    },
+    {
       "name": "website_read_record",
       "toolbox": "website_read_record"
     },
@@ -130,6 +155,14 @@
     {
       "name": "website_withdraw_decision",
       "toolbox": "website_withdraw_decision"
+    },
+    {
+      "name": "website_check_team_sites",
+      "toolbox": "website_check_team_sites"
+    },
+    {
+      "name": "website_check_release",
+      "toolbox": "website_check_release"
     }
   ]
 }

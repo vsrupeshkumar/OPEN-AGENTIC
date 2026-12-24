@@ -22,3 +22,4 @@ export {
 export { planOrder, type Plan, type Step } from './order';
 export { replay, seal, type Sealed } from './record';
 export { applyRepair, repairsOf, type Move, type Repair, type Repairs } from './repair';
+export { draftRule, readPolicy, type Policy, type Reading } from './policy';
