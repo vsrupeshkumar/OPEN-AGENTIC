@@ -74,7 +74,7 @@ export function NextStep() {
       </div>
       <p>To put this in a repository of yours, run this in its folder. It commits nothing:</p>
       <pre className="pr-try-run">
-        <code>npx github:vsrupeshkumar/context-con init</code>
+        <code>npx github:vsrupeshkumar/OPEN-AGENTIC init</code>
       </pre>
     </section>
   );

@@ -19,6 +19,10 @@ async function boot() {
   } catch (err) {
     console.warn('ContextCourt local engine: persistence unavailable, running in memory', err);
   }
+  // A provider's sign-in returns to the bare address; the assistant finishes it in the court view.
+  const back = new URLSearchParams(location.search);
+  if (back.has('state') && (back.has('code') || back.has('error')) && !location.hash)
+    location.hash = '#/app/court';
   const container = document.getElementById('root');
   if (container) createRoot(container).render(<App />);
 }

@@ -26,7 +26,7 @@ import {
   SANDBOX_DEMO_KEYS,
 } from '../sandbox/sandboxEngine';
 
-const REPO_URL = 'https://github.com/vsrupeshkumar/context-con';
+const REPO_URL = 'https://github.com/vsrupeshkumar/OPEN-AGENTIC';
 
 const DETECTORS: Array<{ key: string; title: string; type: string; quote: string; body: string }> = [
   {
@@ -183,7 +183,7 @@ export function Home(props: {
         <div>
           <span className="hero-chip reveal">
             <i aria-hidden="true" />
-            Context court on Meko · ContextCon
+            The court agents ask before they act
           </span>
           <h1 className="reveal d1">
             Your agents{' '}
@@ -200,11 +200,14 @@ export function Home(props: {
             decided. When a decision changes, it finds the past plans that no longer hold.
           </p>
           <div className="hero-actions reveal d3">
-            <a className="button primary cta" href="#/app/pulls">
-              <Icon name="cross-issue" size={17} /> See real pull requests
+            <a className="button primary cta" href="#/app/court">
+              <Icon name="courtroom" size={17} /> Ask the court
+            </a>
+            <a className="button ghost" href="#/app/pulls">
+              <Icon name="cross-issue" size={15} /> See real pull requests
             </a>
             <button className="button ghost" onClick={props.onOpenMeko}>
-              <Icon name="meko" size={15} /> Ask why in the Meko Court
+              <Icon name="meko" size={15} /> See why plans were stopped
             </button>
             <a className="button ghost" href="#/app/incident">
               <Icon name="contradiction" size={15} /> Watch one rule change
@@ -508,7 +511,7 @@ export function Home(props: {
         </h2>
         <div className="hero-actions reveal d2">
           <button className="button primary cta" onClick={props.onOpenMeko}>
-            <Icon name="meko" size={17} /> Ask why in the Meko Court
+            <Icon name="meko" size={17} /> See why plans were stopped
           </button>
           <button className="button ghost" onClick={props.onOpenApp}>
             <Icon name="courtroom" size={15} /> Open the courtroom
@@ -520,9 +523,9 @@ export function Home(props: {
       </section>
 
       <footer className="site-footer">
-        <span>ContextCourt · context court on Meko</span>
+        <span>ContextCourt · the court agents ask before they act</span>
         <span>
-          MIT · ContextCon 2026 ·{' '}
+          MIT · Open Agentic Web Challenge ·{' '}
           <a
             className="text-link"
             href={`${REPO_URL}/blob/main/CHANGELOG.md`}

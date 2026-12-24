@@ -24,7 +24,7 @@ largest hole in this plan, and no code fills it.
 One command, no account, on a repository they already have:
 
 ```bash
-npx github:vsrupeshkumar/context-con scan
+npx github:vsrupeshkumar/OPEN-AGENTIC scan
 ```
 
 It answers something they cannot easily see today: **which of our written rules do changes break, and when?** A rule that is always kept needs nothing.

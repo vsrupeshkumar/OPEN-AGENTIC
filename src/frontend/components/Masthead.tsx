@@ -78,7 +78,7 @@ export function Masthead(props: {
         >
           <BrandMark />
           <span className="brand-name">ContextCourt</span>
-          <span className="brand-tag">context court · Meko</span>
+          <span className="brand-tag">ask before you act</span>
         </button>
 
         <nav aria-label="ContextCourt sections">

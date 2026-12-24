@@ -12055,7 +12055,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.21.0"
+				version: "0.22.0"
 			}
 		});
 		case "ping": return reply({});
@@ -13276,7 +13276,7 @@ jobs:
         with:
           fetch-depth: 0
       # "report" only says what it finds. Change it to "block" once you trust it.
-      - uses: vsrupeshkumar/context-con@main
+      - uses: vsrupeshkumar/OPEN-AGENTIC@main
         with:
           mode: report
 `;
@@ -13340,7 +13340,7 @@ function init(root, builtCli) {
 		path: SETTINGS,
 		what: "kept"
 	});
-	const other = existsSync(at(WORKFLOWS)) ? readdirSync(at(WORKFLOWS)).find((f) => /\.ya?ml$/.test(f) && read(`${WORKFLOWS}/${f}`).includes("vsrupeshkumar/context-con")) : void 0;
+	const other = existsSync(at(WORKFLOWS)) ? readdirSync(at(WORKFLOWS)).find((f) => /\.ya?ml$/.test(f) && read(`${WORKFLOWS}/${f}`).includes("vsrupeshkumar/OPEN-AGENTIC")) : void 0;
 	if (other) steps.push({
 		path: `${WORKFLOWS}/${other}`,
 		what: "kept"
@@ -13520,7 +13520,7 @@ ${worstFirst(s.rules).map(ruleHtml).join("\n") || "<p>None.</p>"}
 <h2>What was not checked</h2>
 <p>${esc(many(s.unread.length, "other instruction"))} in those files could not be read as a rule this can settle. They stay with a person.</p>
 ${s.unread.length ? `<details><summary>List them</summary><ul>${s.unread.slice(0, 500).map((u) => `<li><code>${esc(u.where)}</code> ${esc(short(u.text, 240))}</li>`).join("")}</ul></details>` : ""}
-<p class="soft">Made by ContextCourt from git alone. No model was asked. To make one: <code>npx github:vsrupeshkumar/context-con scan --html report.html</code></p>
+<p class="soft">Made by ContextCourt from git alone. No model was asked. To make one: <code>npx github:vsrupeshkumar/OPEN-AGENTIC scan --html report.html</code></p>
 </main></body></html>
 `;
 }

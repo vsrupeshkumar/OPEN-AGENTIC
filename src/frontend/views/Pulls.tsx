@@ -438,7 +438,7 @@ function TryIt() {
       )}
       <p>To check every past change in a repository of yours, run this in its folder:</p>
       <pre className="pr-try-run">
-        <code>npx github:vsrupeshkumar/context-con scan</code>
+        <code>npx github:vsrupeshkumar/OPEN-AGENTIC scan</code>
       </pre>
     </section>
   );

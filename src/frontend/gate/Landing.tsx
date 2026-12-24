@@ -3,7 +3,7 @@
  * own slim header. No dashboard navigation here; the dashboard opens after
  * sign-in.
  */
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrandMark } from '../components/Masthead';
 import { Icon } from '../components/Icon';
 import { DotLoader } from '../live/LiveField';
@@ -14,7 +14,7 @@ const Home = lazy(() => import('../views/Home').then((m) => ({ default: m.Home }
 
 /** Sections of the landing page the header jumps to (scrolling, not hash links: the hash is the route). */
 const JUMPS = [
-  { id: 'meko-h', label: 'Meko Court' },
+  { id: 'meko-h', label: 'Past rulings' },
   { id: 'detectors-h', label: 'Detectors' },
   { id: 'loop-h', label: 'How it works' },
   { id: 'metrics-h', label: 'Numbers' },
@@ -28,6 +28,10 @@ export function Landing(props: {
   onWatchFilm: () => void;
   onVerify: () => void;
 }) {
+  // The court is where this page leads, so it is ready before anyone asks.
+  useEffect(() => {
+    void import('../views/Court').catch(() => {});
+  }, []);
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
@@ -38,6 +42,9 @@ export function Landing(props: {
           <span className="brand-name">ContextCourt</span>
         </a>
         <nav aria-label="Landing sections" className="landing-jumps">
+          <a className="link-button" href="#/app/court">
+            Ask the court
+          </a>
           {JUMPS.map((j) => (
             <button key={j.id} className="link-button" onClick={() => jump(j.id)}>
               {j.label}

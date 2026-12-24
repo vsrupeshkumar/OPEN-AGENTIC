@@ -52,7 +52,7 @@ export function parseHash(hash: string, views: readonly string[]): Route {
 }
 
 /** Read-only views anyone may open. Everything that acts as someone needs a seat. */
-const PUBLIC_VIEWS: readonly string[] = ['incident', 'meko', 'pulls', 'study'];
+const PUBLIC_VIEWS: readonly string[] = ['court', 'incident', 'meko', 'pulls', 'study'];
 
 export function toHash(route: Route): string {
   if (route.stage === 'landing') return '#/';

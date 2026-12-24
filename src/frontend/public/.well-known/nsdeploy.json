@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "context_court",
+      "front_man": "court_clerk",
+      "aliases": [
+        "context_court",
+        "court_clerk"
+      ],
+      "url": "context_court"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
