@@ -41,8 +41,13 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
+    // Pages served as they are, without a build.
+    files: ['sites/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     // Command-line tools: printing is what they are for.
-    files: ['scripts/**', 'benchmarks/**'],
+    files: ['scripts/**', 'benchmarks/**', 'examples/**'],
     rules: { 'no-console': 'off' },
   },
   {

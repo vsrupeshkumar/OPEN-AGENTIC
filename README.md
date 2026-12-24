@@ -80,7 +80,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1256 / 1256** unit tests            | and 46 browser tests                                         |
+| **1417 / 1417** unit tests            | and 59 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -703,14 +703,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1256 / 1256** (109 files) · coverage thresholds in CI                                                     |
-| Browser               | 46 Playwright tests in CI, 0 page errors                                                                    |
+| Unit tests            | **1417 / 1417** (114 files) · coverage thresholds in CI                                                     |
+| Browser               | 59 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1256 / 1256 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1417 / 1417 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>

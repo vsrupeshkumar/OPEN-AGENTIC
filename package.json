@@ -16,7 +16,7 @@
   "scripts": {
     "build": "npm run build:frontend",
     "build:cli": "vite build --config vite.cli.config.mts --logLevel warn",
-    "build:frontend": "vite build && vite build --config vite.gate.config.mts --logLevel warn",
+    "build:frontend": "vite build && vite build --config vite.gate.config.mts --logLevel warn && vite build --config vite.release.config.mts --mode contextcourt-release --logLevel warn && vite build --config vite.release.config.mts --mode team-site --logLevel warn && node scripts/build-team-sites.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\"",
@@ -67,6 +67,7 @@
     "@typescript-eslint/parser": "^8.72.1",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-v8": "^5.0.5",
+    "axe-core": "^4.14.1",
     "eslint": "^10.16.0",
     "globals": "^17.13.0",
     "prettier": "^3.3.3",

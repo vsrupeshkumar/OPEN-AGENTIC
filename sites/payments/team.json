@@ -1,0 +1,39 @@
+{
+  "team": "Payment Engineering",
+  "service": "payments",
+  "about": "We charge the card. We remember each payment for a while, so that a repeated message is not charged twice.",
+  "values": {
+    "payments.dedup_retention": { "value": "120s", "source": "payments/config.json", "shared": true },
+    "payments.safety_margin": {
+      "value": "10s",
+      "fixed": true,
+      "source": "payments/config.json",
+      "shared": true
+    },
+    "payments.small_store": { "value": false, "source": "payments/infrastructure.json" }
+  },
+  "rules": [
+    {
+      "id": "DEDUP-1",
+      "rule": "payments.dedup_retention >= checkout.retry_window + messages.max_queue_delay + payments.safety_margin",
+      "because": "A repeated payment message can arrive this late. If its record is gone by then, the customer pays twice.",
+      "source": "payments/decisions.json",
+      "shared": true
+    },
+    {
+      "id": "PAY-12",
+      "rule": "if payments.small_store then payments.dedup_retention <= 110s",
+      "because": "The smaller store is full after 110 seconds of payments on a busy day.",
+      "tell": "The store we are moving to cannot hold records for that long."
+    }
+  ],
+  "changes": [
+    {
+      "id": "C",
+      "by": "payments-agent",
+      "why": "A smaller deduplication store.",
+      "set": { "payments.dedup_retention": "100s", "payments.small_store": true },
+      "source": "payments/changes/C"
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+:root {
+  /* The chat panel of the runtime: its own grey is too light to read. */
+  --ns-muted: #505258;
+}
 body {
   margin: 0;
   background: #f7f8f9;
