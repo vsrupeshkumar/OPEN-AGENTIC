@@ -61,7 +61,12 @@ Add `--json` for a machine or `--markdown` for a comment. Exit: 0 clear, 2 stop,
 
 A value that cannot be read makes the rules that need it UNCHECKED.
 
-Rules are always taken from the base branch, so a pull request cannot loosen the rule it is held to.
+Rules are taken from the base branch, so a pull request cannot loosen the rule it is held to, and the result says when one tries. Two cases
+differ. While the base has no release file yet, the pull request that brings it in is held to its own rules, and answers for them if they do
+not hold. And your own uncommitted work is checked with the rules as you are writing them.
+
+A YAML number such as `3.10` could be an amount or a version, and the two compare differently. Where that matters the rule is UNCHECKED until
+the value says `"unit": "version"`.
 
 ## On every pull request
 
@@ -83,7 +88,19 @@ jobs:
 ```
 
 It asks GitHub which other pull requests are open, holds up to 50 of them together, and stops only for a clash that this one has a part in.
+
+- Making a rule worse that was broken before counts as a part in it. A fault that only another pull request has does not hold this one up.
+- What cannot be read about this one, or about the base, makes it "not checked", whatever the others do.
+- A pull request that GitHub would not hand over is named, and the result is "not checked" (`--left-out` does the same by hand).
+- Beyond 50 the result says how many were left out. Each of those has a check of its own.
+- When everything holds at the end but no order of releasing keeps the rules on the way, a person has to look (3).
+
 This repository runs it on itself.
+
+## From a written policy
+
+`release draft policy.md` reads lists, quotes and paragraphs. It names every table row and sentence it did not read and exits 4 when there
+is one, and shows under each draft the words the rule does not use. It misreads some sentences, so read every draft before you agree to it.
 
 ## In a page or a program
 

@@ -117,6 +117,9 @@ export interface Setting {
 }
 export const asSettings = (set: Record<string, Raw>): Setting[] =>
   Object.entries(set).map(([name, value]) => ({ name, value: String(value) }));
+/** The first name that is given twice. Which of two values was meant is not for anyone here to guess. */
+export const namedTwice = (list: readonly Setting[]): string | undefined =>
+  list.find((x, i) => list.findIndex((y) => y.name === x.name) !== i)?.name;
 /** Back from text, as the kind of value the team has there now. */
 export function fromSettings(t: TeamFile, list: readonly Setting[]): Record<string, Raw> {
   const out = new Map<string, Raw>();

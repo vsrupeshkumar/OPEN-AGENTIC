@@ -108,3 +108,37 @@ describe('the published measurement', () => {
       expect((JSON.parse(read(f)) as { heldOut: { sha256: string } }).heldOut.sha256).toBe(sha);
   });
 });
+
+describe('sentences that were once turned around, or half read', () => {
+  const rule = (s: string) => {
+    const r = readPolicy(s);
+    return r.ok ? draftRule('D', r.policy).rule.rule : 'ASK';
+  };
+  it.each([
+    ['Backups must not be deleted within 30 days.', 'backup.time >= 2592000000ms'],
+    ['Bonuses must not be paid within 90 days of hiring.', 'bonus.time >= 7776000000ms'],
+    ['Expenses under $50 do not need a receipt.', 'ASK'],
+    ['Pull requests do not need two approvals.', 'ASK'],
+    ['Managers do not have to approve travel under $200.', 'ASK'],
+    ['Finance should not have to approve refunds under $50.', 'ASK'],
+    ['Refunds must not require approval from finance.', 'ASK'],
+    ['Neither refunds nor credits may exceed $200.', 'ASK'],
+    ['None of our services may use more than 4 GB.', 'ASK'],
+    ['Not every refund needs approval from finance.', 'ASK'],
+    ['Refunds over $500 must not be approved by support.', 'ASK'],
+    ['Alcohol may not be sold to anyone under 18.', 'ASK'],
+    ['Refunds must be at most $500 and approved by finance.', 'ASK'],
+    ['Discounts must be under 20% or approved by sales.', 'ASK'],
+    ['Refunds must be approved by finance within 3 days.', 'ASK'],
+    ['Refunds must be approved by finance and by legal.', 'refund.approved_by_finance_and_legal'],
+    ['Deployments on Fridays are not allowed.', 'if deployment.on_fridays then not deployment.happens'],
+    [
+      'Approval from legal is not needed for contracts under $5,000.',
+      'if contract.amount < $5000 then true == true',
+    ],
+  ])('%s', (s, want) => expect(rule(s)).toBe(want));
+  it('names the words it did not use', () => {
+    const r = readPolicy('Purchases over $1,000 require two quotes.');
+    expect(r).toMatchObject({ ok: true, policy: { unused: ['two quotes'] } });
+  });
+});

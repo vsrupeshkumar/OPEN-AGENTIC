@@ -63,7 +63,7 @@
         "unit": {
           "type": "string",
           "maxLength": 2000,
-          "description": "For a plain number: s, ms, GiB, % and so on."
+          "description": "For a plain number: s, ms, GiB, % and so on, or version for one such as 3.10."
         },
         "owner": {
           "type": "string",

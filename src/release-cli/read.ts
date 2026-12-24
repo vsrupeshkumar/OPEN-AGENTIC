@@ -5,6 +5,7 @@
  * JSON and YAML are parsed. Any other text file is read with a pattern that has
  * one group. Nothing in a file is ever run.
  */
+import { runInNewContext } from 'node:vm';
 import { isScalar, parseAllDocuments, visit } from 'yaml';
 import type { Raw } from '../release/model';
 
@@ -66,14 +67,40 @@ function follow(root: unknown, steps: readonly Stop[]): { there: boolean; value?
   return { there: true, value: at };
 }
 
+/** Whether a number read from this text would no longer say what was written, such as 1.10 or 9007199254740993. */
+const loses = (value: number, source: string): boolean =>
+  /^-?\d+(\.\d+)?$/.test(source) && String(value) !== source;
+/** Keeps such a number as text. Node hands the source of each number to the third argument. */
+const exact = (_: string, v: unknown, from?: { source?: string }): unknown =>
+  typeof v === 'number' && from?.source !== undefined && loses(v, from.source) ? from.source : v;
+
+const PATTERN_MS = 1000;
+/** Every match, at most two groups of each. A pattern that takes too long is stopped, so no file can hang the check. */
+function matches(pattern: string, text: string): string[][] {
+  new RegExp(pattern);
+  try {
+    return JSON.parse(
+      runInNewContext(
+        'JSON.stringify([...text.matchAll(new RegExp(pattern, "gm"))].slice(0, 1000).map((m) => [...m].slice(0, 3)))',
+        { pattern, text },
+        { timeout: PATTERN_MS },
+      ) as string,
+    ) as string[][];
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')
+      throw new Error('The pattern takes too long on this file. Write a simpler one.', { cause: e });
+    throw e;
+  }
+}
+
 function documents(path: string, text: string): unknown[] {
-  if (/\.json$/i.test(path)) return [JSON.parse(text) as unknown];
+  if (/\.json$/i.test(path)) return [JSON.parse(text, exact) as unknown];
   return parseAllDocuments(text).flatMap((d) => {
     if (d.errors.length) throw new Error(d.errors[0]!.message.split('\n')[0]!);
     // 1.10 is a version to whoever wrote it, and 1.1 to a parser. Keep it as written.
     visit(d, {
       Scalar: (_, n) => {
-        if (isScalar(n) && typeof n.value === 'number' && n.source && String(n.value) !== n.source)
+        if (isScalar(n) && typeof n.value === 'number' && n.source && loses(n.value, n.source))
           n.value = n.source;
       },
     });
@@ -90,11 +117,11 @@ export function valueIn(where: Where, text: string | null): Found {
   if (text.length > MOST) return no(`${path} is too large to read.`);
   try {
     if (where.match !== undefined) {
-      const hits = [...text.matchAll(new RegExp(where.match, 'gm'))];
+      const hits = matches(where.match, text);
       if (present) return { ok: true, value: hits.length > 0 };
       if (hits.length !== 1)
         return no(`The pattern is found ${hits.length} times in ${path}. It has to be once.`);
-      if (hits[0]!.length !== 2 || hits[0]![1] === undefined)
+      if (hits[0]!.length !== 2 || typeof hits[0]![1] !== 'string')
         return no('The pattern needs one group around the value.');
       return { ok: true, value: hits[0]![1].trim() };
     }

@@ -10,6 +10,7 @@ import {
   PROTOCOL,
   consider,
   fromSettings,
+  namedTwice,
   hello,
   partOf,
   type Setting,
@@ -61,7 +62,9 @@ export function teamActions(t: TeamFile, shared: boolean): ActionDefinition[] {
         },
         ['set'],
       ),
-      execute: (a: { set: Setting[] }) => consider(t, fromSettings(t, a.set)),
+      // Two values for one name is nothing to say yes or no to.
+      execute: (a: { set: Setting[] }) =>
+        consider(t, namedTwice(a.set) === undefined ? fromSettings(t, a.set) : {}),
     },
   ];
 }

@@ -50,6 +50,7 @@ export const HELP = `contextcourt release <command>       changes that are each 
 
   Any of them:  --file path   --json   --markdown
   --of <branch>   only stop for a clash that this branch has a part in
+  --left-out <a>  a change that could not be fetched; with one, nothing is called clear
   Exit: 0 clear, 2 stop, 3 a person has to look, 4 not checked, 1 the command could not run
 `;
 const COMMANDS = [
@@ -85,6 +86,7 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
       base: { type: 'string' },
       file: { type: 'string' },
       of: { type: 'string' },
+      'left-out': { type: 'string', multiple: true },
       out: { type: 'string' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
@@ -96,7 +98,8 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
   if (command === 'compose' && (!o.base || !at.length))
     throw new Error('Name the base and the branches: release compose --base main one two three');
 
-  const a = await gather(io.cwd, o.base, at, o.file);
+  const a = await gather(io.cwd, o.base, at, o.file, o.of);
+  if (o['left-out']) a.leftOut = o['left-out'].map((s) => s.slice(0, 120));
   if (command === 'inspect') return inspect(io, a, Boolean(o.json));
   const got = await reportOn(a, o.of);
   if (!got.ok)
@@ -108,7 +111,7 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
   if (command === 'verify') {
     const s = await seal(a.file);
     if (!s.ok) throw new Error('The release file cannot be read.');
-    if (r.verdict !== r.result.verdict)
+    if (a.unread.length || a.leftOut?.length)
       throw new Error(`${reportWords(r)}\n\nNothing was sealed, because some values could not be read.`);
     const text = JSON.stringify(s.sealed, null, 2);
     if (o.out) {
@@ -154,6 +157,7 @@ async function gather(
   base: string | undefined,
   at: string[],
   file: string | undefined,
+  of: string | undefined,
 ): Promise<Assembled> {
   // Without a base, a name is a file. With one, it is a branch.
   if (base === undefined) {
@@ -173,46 +177,95 @@ async function gather(
     });
   }
   const branches: Branch[] = at.length ? at.map(branchOf) : [{ id: 'this-branch', ref: 'HEAD' }];
-  return assemble({ dir: cwd, base, branches, ...(file ? { file } : {}) });
+  return assemble({ dir: cwd, base, branches, ...(file ? { file } : {}), ...(of ? { of } : {}) });
 }
 
-/** One rule to a line or a list item, the way such documents are written. */
+/** The sentences of a document, one to a line or a list item, with a line that carries on put back to the one before. */
+function sentencesIn(text: string): Array<{ line: number; text: string; table?: true }> {
+  const out: Array<{ line: number; text: string; table?: true }> = [];
+  let fenced = false;
+  let open = false;
+  text.split(/\r?\n/).forEach((whole, i) => {
+    const raw = whole.replace(/^\s*(?:>\s?)+/, '');
+    if (/^\s*(?:```|~~~)/.test(raw)) {
+      fenced = !fenced;
+      open = false;
+      return;
+    }
+    // Headings and code are not sentences of policy.
+    if (fenced || !raw.trim() || /^\s*(?:#|<)/.test(raw)) {
+      open = false;
+      return;
+    }
+    if (/^\s*\|/.test(raw)) {
+      open = false;
+      if (/[a-z]/i.test(raw)) out.push({ line: i + 1, text: raw.trim(), table: true });
+      return;
+    }
+    const item = /^\s*(?:[-*+]|\d+[.)])\s+/.test(raw);
+    const said = raw
+      .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')
+      .replaceAll(/\*\*|__|`/g, '')
+      .trim();
+    const last = out.at(-1);
+    if (open && !item && last && /^[a-z(]/.test(said)) last.text += ` ${said}`;
+    else if (/[a-z].*\s\S/i.test(said)) out.push({ line: i + 1, text: said });
+    else {
+      open = false;
+      return;
+    }
+    open = !/[.!?;:]$/.test(said);
+  });
+  return out;
+}
+
+/** The rules read in a document, as drafts. */
 function draft(io: Io, at: string[], json: boolean): number {
   if (at.length !== 1) throw new Error('Name one document: release draft policy.md');
   const path = at[0]!;
   const values: Record<string, ValueSpec> = {};
   const rules: RuleSpec[] = [];
   const ask: Array<{ line: number; text: string; ask: string }> = [];
-  let fenced = false;
-  readFileSync(resolve(io.cwd, path), 'utf8')
-    .split(/\r?\n/)
-    .forEach((raw, i) => {
-      if (/^\s*(?:```|~~~)/.test(raw)) fenced = !fenced;
-      // Headings, tables and code are not sentences of policy.
-      if (fenced || !/[a-z].*\s\S/i.test(raw) || /^\s*(?:#|\||```|~~~|<|>)/.test(raw)) return;
-      const text = raw
-        .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')
-        .replaceAll(/\*\*|__|`/g, '')
-        .trim();
-      const r = readPolicy(text);
-      if (!r.ok) return void ask.push({ line: i + 1, text, ask: r.ask });
-      const d = draftRule(`DRAFT-${rules.length + 1}`, r.policy, `${path}:${i + 1}`);
-      rules.push({ ...d.rule, because: text });
-      Object.assign(values, d.values);
-    });
-  if (json) io.say(JSON.stringify({ values, rules, ask }, null, 2));
+  const unused = new Map<string, string[]>();
+  const passed: Array<{ line: number; text: string }> = [];
+  for (const { line, text, table } of sentencesIn(readFileSync(resolve(io.cwd, path), 'utf8'))) {
+    if (table) {
+      passed.push({ line, text });
+      continue;
+    }
+    const r = readPolicy(text);
+    if (!r.ok) {
+      ask.push({ line, text, ask: r.ask });
+      continue;
+    }
+    const d = draftRule(`DRAFT-${rules.length + 1}`, r.policy, `${path}:${line}`);
+    rules.push({ ...d.rule, because: text });
+    Object.assign(values, d.values);
+    if (r.policy.unused.length) unused.set(d.rule.id, r.policy.unused);
+  }
+  if (json)
+    io.say(
+      JSON.stringify({ values, rules, ask, notRead: passed, notUsed: Object.fromEntries(unused) }, null, 2),
+    );
   else {
     io.say(
       rules.length
         ? `${many(rules.length, 'draft')}. Each needs a person to agree to it. Until then it can ask for a look, and never stop a release.`
         : 'No rule could be read here.',
     );
-    for (const r of rules) io.say(`\n  ${r.source}  ${clean(r.because!)}\n    ${r.rule}`);
+    for (const r of rules) {
+      const left = unused.get(r.id);
+      io.say(
+        `\n  ${r.source}  ${clean(r.because!)}\n    ${r.rule}${left ? `\n    Not used: ${left.map(clean).join(', ')}` : ''}`,
+      );
+    }
     if (ask.length) io.say(`\nTo ask about, ${ask.length}:`);
     for (const a of ask) io.say(`  ${path}:${a.line}  ${short(a.text, 80)}\n    ${clean(a.ask)}`);
+    if (passed.length) io.say(`\nIn a table, so not read, ${passed.length}:`);
+    for (const p of passed) io.say(`  ${path}:${p.line}  ${short(clean(p.text), 80)}`);
   }
-  // A sentence nobody could read is not passed over.
-  return ask.length ? EXIT.UNCHECKED : 0;
+  // What nobody could read is not passed over.
+  return ask.length || passed.length || !rules.length ? EXIT.UNCHECKED : 0;
 }
 
 async function again(io: Io, at: string[], json: boolean): Promise<number> {
@@ -262,7 +315,7 @@ function inspect(io: Io, a: Assembled, json: boolean): number {
   }
   return rules.some((r) => r.now === 'broken')
     ? EXIT.STOP
-    : a.unread.length || o.release.unread.length || rules.some((r) => r.now === 'not known')
+    : a.unread.length || o.release.unread.length || !rules.length || rules.some((r) => r.now === 'not known')
       ? EXIT.UNCHECKED
       : 0;
 }

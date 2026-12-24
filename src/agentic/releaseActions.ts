@@ -9,11 +9,12 @@ import {
   checkTogether,
   fromSettings,
   gather,
+  namedTwice,
   together,
   type Peer,
   type Setting,
 } from '../release/exchange';
-import { FORMAT, openRelease, type Raw, type ReleaseFile } from '../release/model';
+import { FORMAT, openRelease, type Raw, type Release, type ReleaseFile } from '../release/model';
 import { planOrder } from '../release/order';
 import { seal } from '../release/record';
 import { repairsOf, type Repair } from '../release/repair';
@@ -65,6 +66,21 @@ export interface ReleaseArgs {
   changes: Array<{ id: string; set: Setting[] }>;
 }
 
+/**
+ * Tries allowed for one call, so that a page is never frozen by a question
+ * somebody else wrote: fewer, the more there is to read in each. It is counted
+ * and not timed, so the answer is the same on every machine.
+ */
+const triesFor = (r: Release): number => {
+  const reads = r.atoms.reduce((n, a) => n + a.refs.length, 0) + r.changes.length;
+  return Math.max(20, Math.min(1500, Math.floor(20_000 / Math.max(1, reads))));
+};
+const twice = (where: string, list: readonly Setting[]): Json | null => {
+  const name = namedTwice(list);
+  return name === undefined
+    ? null
+    : { ok: false, reason: `${name} is given twice in ${where}. Say which of the two is meant.` };
+};
 const raw = (v: string): Raw => (v === 'true' ? true : v === 'false' ? false : v);
 const setOf = (s: readonly Setting[]) => Object.fromEntries(s.map((x) => [x.name, raw(x.value)]));
 
@@ -82,19 +98,38 @@ const repairForAgent = (p: Repair): Json => ({
   thenItIs: p.verdict,
 });
 
+/** What the sites that own the values say, when they were asked. */
+interface SitesSay {
+  verdict: Result['verdict'];
+  means?: string;
+}
+const RANK: ReadonlyArray<Result['verdict']> = ['STOP', 'REVIEW', 'UNCHECKED', 'CLEAR'];
+
 /** The answer an agent passes on: small, with every figure in it worked out by the engine. */
-export async function releaseForAgent(file: ReleaseFile, missing: readonly string[] = []): Promise<Json> {
+export async function releaseForAgent(
+  file: ReleaseFile,
+  missing: readonly string[] = [],
+  sites: SitesSay = { verdict: 'CLEAR' },
+): Promise<Json> {
   const o = openRelease(file);
   if (!o.ok) return { ok: false, reason: 'The release cannot be read.', problems: o.problems.slice(0, 5) };
   const { release } = o;
-  const result = checkRelease(release);
-  const verdict = result.verdict === 'CLEAR' && missing.length ? 'UNCHECKED' : result.verdict;
+  const tries = triesFor(release);
+  const result = checkRelease(release, release.changes, { tries });
+  const known = result.verdict === 'CLEAR' && missing.length ? 'UNCHECKED' : result.verdict;
+  const plan = known === 'CLEAR' && release.changes.length ? planOrder(release, tries * 10) : null;
+  const ours = plan && !plan.ok ? 'REVIEW' : known;
+  const verdict = RANK.find((v) => v === ours || v === sites.verdict)!;
   const sealed = await seal(file);
-  const plan = verdict === 'CLEAR' && release.changes.length > 1 ? planOrder(release) : null;
   return {
     ok: true,
     verdict,
-    means: MEANS[verdict],
+    means:
+      verdict !== ours && sites.means
+        ? sites.means
+        : plan && !plan.ok
+          ? 'Every rule holds with all of it in, but no safe order to get there was found.'
+          : MEANS[verdict],
     eachAlone: Object.fromEntries(
       release.changes
         .slice(0, 20)
@@ -115,7 +150,7 @@ export async function releaseForAgent(file: ReleaseFile, missing: readonly strin
     ...(result.contested.length ? { setToDifferentThings: result.contested } : {}),
     ...(result.unknown.length ? { notKnown: result.unknown.slice(0, 5).map((u) => u.why) } : {}),
     ...(result.verdict === 'STOP'
-      ? { waysToFix: repairsOf(release).repairs.slice(0, 5).map(repairForAgent) }
+      ? { waysToFix: repairsOf(release, tries).repairs.slice(0, 5).map(repairForAgent) }
       : {}),
     ...(plan
       ? {
@@ -138,7 +173,9 @@ export const CHECK_RELEASE: ActionDefinition = {
     'Hold several changes to configuration, limits, fields or versions against rules, all together: whether they break one that none breaks alone, which changes it takes, what would fix it, and the order to release in. Exact arithmetic, not a model. Send the asker’s own values, rules and changes. Changes nothing and keeps nothing. UNCHECKED is not a pass.',
   effect: 'read',
   inputSchema: RELEASE_INPUT,
-  execute: (a: ReleaseArgs) =>
+  execute: async (a: ReleaseArgs) =>
+    twice('values', a.values) ??
+    a.changes.reduce<Json | null>((bad, c) => bad ?? twice(`the change ${c.id}`, c.set), null) ??
     releaseForAgent({
       contextcourt: FORMAT,
       values: Object.fromEntries(a.values.map((v) => [v.name, { value: raw(v.value) }])),
@@ -172,12 +209,15 @@ export const checkTeamSites = (peers: () => Promise<Peer[]>, timeoutMs = 6000): 
             site: s.peer.origin,
             answered: true,
             wants: s.part.changes.map((c) => c.id),
+            // Rules it did not show. It was asked whether they are kept.
+            keepsToItself: s.keeps.rules,
           }
         : { service: s.peer.service, site: s.peer.origin, answered: false, why: s.why },
     );
     const { file } = parts;
     const tries = a.tryWith ?? [];
-    let owners: Json | undefined;
+    const bad = twice('tryWith', tries);
+    if (bad) return bad;
     if (tries.length) {
       const stranger = tries.find((t) => !Object.hasOwn(file.values, t.name));
       if (stranger)
@@ -192,23 +232,36 @@ export const checkTeamSites = (peers: () => Promise<Peer[]>, timeoutMs = 6000): 
         if (by.length) for (const c of by) c.set = { ...c.set, [key]: value };
         else file.changes.push({ id: `try-${file.changes.length + 1}`, set: { [key]: value } });
       }
-      owners = {
-        owners: (await askOwners(all, set, { timeoutMs })).map((r) => ({
-          service: r.service,
-          answer: r.answer,
-          why: r.why,
-        })),
-      };
     }
+    // Each site holds what is planned, with what is tried in its place, to the rules it did not show.
+    const planned = Object.assign({}, ...file.changes.map((c) => c.set)) as Record<string, Raw>;
+    const said = Object.keys(planned).length ? await askOwners(all, planned, { timeoutMs }) : [];
+    const [no, person, silent] = (['refuses', 'ask a person', 'no answer'] as const).map((x) =>
+      said.filter((r) => r.answer === x).map((r) => r.service),
+    ) as [string[], string[], string[]];
+    const sites: SitesSay = no.length
+      ? { verdict: 'STOP', means: `The rules shown hold, but ${no.join(' and ')} cannot live with it.` }
+      : person.length
+        ? {
+            verdict: 'REVIEW',
+            means: `The rules shown hold, but ${person.join(' and ')} wants a person to look.`,
+          }
+        : silent.length
+          ? {
+              verdict: 'UNCHECKED',
+              means: `${silent.join(' and ')} did not say whether it can live with it. It is not a pass.`,
+            }
+          : { verdict: 'CLEAR' };
     const seen = checkTogether(parts);
     if (!seen.ok) return { ok: false, reason: seen.why, asked };
     return {
       ...(await releaseForAgent(
         file,
         parts.missing.map((m) => m.service),
+        sites,
       )),
       asked,
-      ...owners,
+      owners: said,
       note: 'These are example teams. The sites and the checks are real, the shop is not. Nothing was released.',
     };
   },

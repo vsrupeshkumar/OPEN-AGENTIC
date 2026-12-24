@@ -115,7 +115,7 @@ describe('contextcourt release', () => {
     const args = ['compose', '--base', 'main', 'a', 'b', 'c', 'docs', '--of'];
     const other = run(repo, ...args, 'docs');
     expect(other.code).toBe(0);
-    expect(other.out).toContain('docs has no part in it.');
+    expect(other.out).toContain('docs has no part in it');
     expect(run(repo, ...args, 'a').code).toBe(2);
     expect(run(repo, ...args, 'nobody')).toMatchObject({
       code: 1,
@@ -255,6 +255,196 @@ describe('contextcourt release', () => {
   });
 });
 
+/** A repository with three settings and one rule, and a branch for each way of changing them. */
+function small(
+  base: { config?: string; file?: object | null; notes?: string },
+  branches: Record<string, (d: string) => void>,
+): string {
+  const d = temp();
+  git(d, 'init', '-qb', 'main');
+  put(d, 'c.json', base.config ?? '{"keep":"100s","retry":"30s","delay":"50s"}');
+  if (base.notes) put(d, 'n.txt', base.notes);
+  if (base.file !== null) put(d, 'contextcourt.release.json', JSON.stringify(base.file ?? KEEPS()));
+  git(d, 'add', '-A');
+  git(d, 'commit', '-qm', 'base');
+  for (const [name, change] of Object.entries(branches)) {
+    git(d, 'checkout', '-qb', name, 'main');
+    change(d);
+    git(d, 'add', '-A');
+    git(d, 'commit', '-qm', name);
+    git(d, 'checkout', '-q', 'main');
+  }
+  return d;
+}
+const KEEPS = (rule = 'keep >= retry + delay', more: object = {}) => ({
+  contextcourt: 'release/1',
+  values: {
+    keep: { read: 'c.json#keep' },
+    retry: { read: 'c.json#retry' },
+    delay: { read: 'c.json#delay' },
+    ...more,
+  },
+  rules: [{ id: 'R1', rule }],
+});
+const swap = (path: string, from: string, to: string) => (d: string) =>
+  put(d, path, readFileSync(join(d, path), 'utf8').replace(from, to));
+
+describe('one pull request is never excused without a reason', () => {
+  const of = (d: string, id: string, ...others: string[]) =>
+    run(d, 'compose', '--base', 'main', id, ...others, '--of', id);
+
+  it('when it makes a rule worse that was broken before', () => {
+    const d = small(
+      { config: '{"keep":"60s","retry":"30s","delay":"50s"}' },
+      { worse: swap('c.json', '60s', '10s'), better: swap('c.json', '60s', '70s') },
+    );
+    expect(of(d, 'worse')).toMatchObject({ code: 2 });
+    expect(of(d, 'worse').out).toContain('R1 was broken before, and worse makes it worse.');
+    // One that helps, and does not get all the way, is not held up for what was there.
+    expect(of(d, 'better')).toMatchObject({ code: 0 });
+  });
+  it('when only one of many clashing groups was listed', () => {
+    const n = 30;
+    const names = Array.from({ length: n }, (_, i) => `v${i}`);
+    const d = small(
+      {
+        config: JSON.stringify(Object.fromEntries(names.map((v) => [v, 10])), null, 1),
+        file: {
+          contextcourt: 'release/1',
+          values: Object.fromEntries(names.map((v) => [`m.${v}`, { read: `c.json#${v}` }])),
+          rules: [{ id: 'MEM', rule: 'sum(m.*) <= 320' }],
+        },
+      },
+      Object.fromEntries(
+        names.map((v, i) => [`p${i}`, swap('c.json', `"${v}": 10`, `"${v}": ${i ? (i % 2 ? 16 : 11) : 20}`)]),
+      ),
+    );
+    const r = of(d, 'p29', ...names.slice(0, 29).map((_, i) => `p${i}`));
+    expect(r.code).toBe(2);
+    expect(r.out).not.toContain('no part');
+  }, 60_000);
+  it('when its own rule cannot be worked out and another one is broken by somebody else', () => {
+    const file = KEEPS('keep >= retry + delay', { m: { read: 'c.json#m' }, n: { read: 'c.json#n' } });
+    file.rules.push({ id: 'R2', rule: 'm <= n' });
+    const d = small(
+      { config: '{"keep":"100s","retry":"30s","delay":"50s","m":"5","n":"x"}', file },
+      { mine: swap('c.json', '"5"', '"500"'), theirs: swap('c.json', '"30s"', '"90s"') },
+    );
+    expect(of(d, 'mine').code).toBe(4);
+    expect(of(d, 'mine', 'theirs')).toMatchObject({ code: 4 });
+    expect(of(d, 'mine', 'theirs').out).toContain('For mine by itself: not checked.');
+    expect(of(d, 'theirs', 'mine').code).toBe(2);
+  });
+  it('when the release file looks in the wrong place', () => {
+    const file = KEEPS('keep >= retry + delay', { keep: { read: 'cfg.json#keep' } });
+    const d = small({ file }, { one: swap('c.json', '100s', '1s') });
+    expect(of(d, 'one').code).toBe(4);
+  });
+  it('when the value stands in the release file itself', () => {
+    const file = KEEPS('keep >= retry + delay', { keep: { value: '100s' } });
+    const d = small({ file }, { one: swap('contextcourt.release.json', '100s', '1s') });
+    expect(of(d, 'one').code).toBe(2);
+  });
+  it('when it brings in the rule that does not hold, and never by the rules of another', () => {
+    const d = small(
+      { file: null },
+      {
+        brings: (x) => put(x, 'contextcourt.release.json', JSON.stringify(KEEPS('keep >= 500s'))),
+        other: (x) => put(x, 'x', 'x'),
+      },
+    );
+    expect(of(d, 'brings').code).toBe(2);
+    expect(of(d, 'other', 'brings')).toMatchObject({ code: 1 });
+  });
+});
+
+describe('what a branch or a file can and cannot do to the check', () => {
+  it('one branch with a value nobody can use does not stop the others from being checked', () => {
+    const d = small({}, { good: swap('c.json', '100s', '110s'), odd: swap('c.json', '30s', 'soon') });
+    const r = run(d, 'compose', '--base', 'main', 'good', 'odd', '--of', 'good');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('retry in odd: It is 30s on main, and soon is another kind of value.');
+    expect(run(d, 'compose', '--base', 'main', 'good', 'odd', '--of', 'odd').code).toBe(4);
+  });
+  it('a pattern that would never end is stopped', () => {
+    const file = KEEPS('keep >= retry', {
+      odd: { read: 'n.txt', match: '^y((?:\\w+\\s?)*)$', as: 'present' },
+    });
+    const d = small({ file, notes: 'none' }, { slow: (x) => put(x, 'n.txt', `y${'a'.repeat(40)}!\n`) });
+    const from = Date.now();
+    const r = run(d, 'compose', '--base', 'main', 'slow');
+    expect(r.code).toBe(4);
+    expect(r.out).toContain('takes too long');
+    expect(Date.now() - from).toBeLessThan(15_000);
+  }, 30_000);
+  it('says when a branch changes the rules it is held to', () => {
+    const d = small({}, { loose: swap('contextcourt.release.json', 'retry + delay', 'retry') });
+    expect(run(d, 'compose', '--base', 'main', 'loose').out).toContain('loose also changes the rules');
+  });
+  it('uses the rules as they are being written, in one’s own working copy', () => {
+    const d = small({}, {});
+    swap('contextcourt.release.json', 'retry + delay', 'retry + delay + 1000s')(d);
+    expect(run(d, 'check').code).toBe(2);
+    expect(run(d, 'check', 'contextcourt.release.json').code).toBe(2);
+    expect(run(d, 'inspect').out).toContain('+ 1000s');
+  });
+  it('does not take 3.9 for later than 3.10, or lose the end of a long number', () => {
+    const file = (rule: string, unit?: string) => ({
+      contextcourt: 'release/1',
+      values: {
+        has: { read: 'v.yaml#has', ...(unit ? { unit } : {}) },
+        needs: { read: 'v.yaml#needs', ...(unit ? { unit } : {}) },
+      },
+      rules: [{ id: 'V', rule }],
+    });
+    const at = (f: object, yaml: string) => {
+      const d = small({ file: f }, {});
+      put(d, 'v.yaml', yaml);
+      git(d, 'add', '-A');
+      git(d, 'commit', '-qm', 'v');
+      return run(d, 'inspect').code;
+    };
+    expect(at(file('has >= needs'), 'has: 3.9\nneeds: 3.10\n')).toBe(4);
+    expect(at(file('has >= needs', 'version'), 'has: 3.9\nneeds: 3.10\n')).toBe(2);
+    expect(at(file('has >= needs', 'version'), 'has: 3.11\nneeds: 3.10\n')).toBe(0);
+    expect(at(file('has >= needs'), 'has: 1.50\nneeds: 1.25\n')).toBe(0);
+    expect(at(file('has <= needs'), 'has: 9007199254740993\nneeds: 9007199254740992\n')).toBe(2);
+  });
+  it('does not call it clear when there is no safe way there', () => {
+    const file = {
+      contextcourt: 'release/1',
+      values: Object.fromEntries(['a', 'b', 'c', 'd'].map((k) => [k, { read: `c.json#${k}` }])),
+      rules: [{ id: 'EQ', rule: 'a == b and b == c and c == d' }],
+    };
+    const d = small(
+      { config: '{"a":1,"b":1,"c":1,"d":1}', file },
+      Object.fromEntries(['a', 'b', 'c', 'd'].map((k) => [`p${k}`, swap('c.json', `"${k}":1`, `"${k}":2`)])),
+    );
+    const r = run(d, 'compose', '--base', 'main', 'pa', 'pb', 'pc', 'pd', '--markdown');
+    expect(r.code).toBe(3);
+    expect(r.out).toContain('There is no safe order.');
+  });
+  it('reads quotes and sentences over two lines, and names the tables it passed over', () => {
+    const d = temp();
+    put(
+      d,
+      'p.md',
+      '| Rule |\n| --- |\n| Refunds over $500 must be approved by finance. |\n\n> Payments over $10,000 must be approved by the CFO\n> unless the customer is internal.\n',
+    );
+    const r = run(d, 'draft', 'p.md');
+    expect(r.code).toBe(4);
+    expect(r.out).toContain('approved_by_cfo unless payment.the_customer_is_internal');
+    expect(r.out).toContain('p.md:3  | Refunds over $500');
+    put(d, 'none.md', '# Nothing\n');
+    expect(run(d, 'draft', 'none.md').code).toBe(4);
+  });
+  it('keeps a value from giving orders to the job log', () => {
+    const d = small({ file: KEEPS('retry in {"30s"}') }, { odd: swap('c.json', '100s', '1s') });
+    put(d, 'c.json', '{"keep":"x ##[error]no","retry":"30s","delay":"50s"}');
+    expect(run(d, 'check').out).not.toContain('##[');
+  });
+});
+
 describe('the Action’s release step', () => {
   /** The real script against a real remote. Only the list of open pull requests is stood in for. */
   const gate = (number: string, open: string[], mode = 'block') => {
@@ -309,7 +499,7 @@ describe('the Action’s release step', () => {
   });
   it('says which pull request it had to leave out', () => {
     const r = gate('1', ['1', '9']);
-    expect(r.code).toBe(0);
-    expect(r.page).toContain('without pull request 9');
+    expect(r.code).toBe(4);
+    expect(r.page).toContain('Not checked. pr-9 could not be read');
   });
 });

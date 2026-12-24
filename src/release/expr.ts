@@ -15,6 +15,7 @@ import {
   add,
   cmp,
   div,
+  inDoubt,
   mul,
   neg,
   order,
@@ -324,6 +325,14 @@ export function valueOf(n: Node, get: Get): Value | undefined {
   }
 }
 
+const unlike = (a: Value, b: Value): RuleError => {
+  if (!inDoubt(a, b)) return new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+  const s = (a.t === 'amount' && a.as) || (b.t === 'amount' && b.as);
+  return new RuleError(
+    `${s} is one thing as a number and another as a version. Give the values "unit": "version", or write the number without the last 0.`,
+  );
+};
+
 /** Whether a rule holds: true, false, or undefined when that is not known. */
 export function holds(n: Node, get: Get): boolean | undefined {
   switch (n.k) {
@@ -348,11 +357,11 @@ export function holds(n: Node, get: Get): boolean | undefined {
       if (a === undefined || b === undefined) return undefined;
       if (n.op === '==' || n.op === '!=') {
         const eq = same(a, b);
-        if (eq === null) throw new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+        if (eq === null) throw unlike(a, b);
         return n.op === '==' ? eq : !eq;
       }
       const c = order(a, b);
-      if (c === null) throw new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+      if (c === null) throw unlike(a, b);
       return n.op === '>=' ? c >= 0 : n.op === '<=' ? c <= 0 : n.op === '>' ? c > 0 : c < 0;
     }
     case 'in': {

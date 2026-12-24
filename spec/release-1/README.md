@@ -36,6 +36,9 @@ Two small formats. `release/1` says what several agents want to change and what 
 
 Arithmetic is exact. 0.1 + 0.2 is 0.3.
 
+A number written like `3.10` can be an amount or a version. Where the two readings order differently, as with `3.9` and `3.10`, the rule
+is `UNCHECKED`. `"unit": "version"` settles it.
+
 ## The four verdicts
 
 | Verdict     | When                                                                                                       |

@@ -75,6 +75,32 @@ describe('check_release', () => {
       await run(CHECK_RELEASE, { ...three, changes: [{ id: 'x', set: [{ name: 'nobody', value: '1' }] }] }),
     ).toMatchObject({ ok: false });
   });
+  it('does not choose between two values given for one name', async () => {
+    const set = [
+      { name: 'keep', value: '1s' },
+      { name: 'keep', value: '500s' },
+    ];
+    expect(await run(CHECK_RELEASE, { ...three, changes: [{ id: 'x', set }] })).toMatchObject({
+      ok: false,
+      reason: 'keep is given twice in the change x. Say which of the two is meant.',
+    });
+    expect(await run(CHECK_RELEASE, { ...three, values: [...three.values, set[0]!] })).toMatchObject({
+      ok: false,
+    });
+  });
+  it('answers the largest question it takes without freezing the page', async () => {
+    const values = Array.from({ length: 50 }, (_, i) => ({ name: `v.x${i}`, value: '1' }));
+    const all = values.map((v) => v.name).join(' + ');
+    const rules = Array.from({ length: 100 }, (_, r) => ({
+      id: `R${r}`,
+      rule: `max(v.x0, v.x1) + ${all} <= ${60 + (r % 7)}`,
+    }));
+    const changes = values.map((v, i) => ({ id: `c${i}`, set: [{ name: v.name, value: '3' }] }));
+    const from = performance.now();
+    expect(await run(CHECK_RELEASE, { values, rules, changes })).toMatchObject({ verdict: 'STOP' });
+    // It took 45 seconds before the work was limited, and takes 3 now. The rest is for a slow machine.
+    expect(performance.now() - from).toBeLessThan(15_000);
+  }, 20_000);
   it('is shared with other sites, and only reads', () => {
     const a = bridgeActions().find((x) => x.name === 'check_release')!;
     expect(a).toMatchObject({ effect: 'read', availability: 'bridge', callerOrigins: ['*'] });
@@ -90,9 +116,20 @@ describe('check_team_sites', () => {
   });
   it('tries a fix, and passes on what the owner’s own rules say', async () => {
     const no = await run(sites(), { tryWith: [{ name: 'payments.dedup_retention', value: '115s' }] });
-    expect(no).toMatchObject({ verdict: 'CLEAR', owners: [{ service: 'payments', answer: 'refuses' }] });
+    // The shared rules hold, and the site that owns the value says no. That is not a pass.
+    expect(no).toMatchObject({
+      verdict: 'STOP',
+      means: expect.stringContaining('payments cannot live') as string,
+    });
+    expect(no.owners).toContainEqual(expect.objectContaining({ service: 'payments', answer: 'refuses' }));
     const yes = await run(sites(), { tryWith: [{ name: 'messages.max_queue_delay', value: '20s' }] });
-    expect(yes).toMatchObject({ verdict: 'CLEAR', owners: [{ service: 'messages', answer: 'agrees' }] });
+    expect(yes).toMatchObject({ verdict: 'CLEAR' });
+    expect(yes.owners).toContainEqual(expect.objectContaining({ service: 'messages', answer: 'agrees' }));
+    const two = [
+      { name: 'payments.dedup_retention', value: '1s' },
+      { name: 'payments.dedup_retention', value: '120s' },
+    ];
+    expect(await run(sites(), { tryWith: two })).toMatchObject({ ok: false });
     expect(await run(sites(), { tryWith: [{ name: 'other.thing', value: '1' }] })).toMatchObject({
       ok: false,
     });

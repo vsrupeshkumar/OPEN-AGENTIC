@@ -14,57 +14,57 @@
       "ms": {
         "readFile": {
           "runs": 300,
-          "median": 0.0389,
-          "p95": 0.0749,
-          "p99": 0.112,
-          "most": 1.34
+          "median": 0.0348,
+          "p95": 0.0861,
+          "p99": 0.125,
+          "most": 1.18
         },
         "checkAndExplain": {
           "runs": 300,
-          "median": 0.0508,
-          "p95": 0.103,
-          "p99": 0.143,
-          "most": 0.665
+          "median": 0.0833,
+          "p95": 0.156,
+          "p99": 0.242,
+          "most": 1.62
         },
         "repairs": {
           "runs": 50,
-          "median": 0.162,
-          "p95": 0.382,
-          "p99": 0.744,
-          "most": 0.744
+          "median": 0.267,
+          "p95": 0.573,
+          "p99": 0.948,
+          "most": 0.948
         },
         "order": {
           "runs": 50,
-          "median": 0.26,
-          "p95": 0.437,
-          "p99": 2.29,
-          "most": 2.29
+          "median": 0.416,
+          "p95": 0.708,
+          "p99": 1.43,
+          "most": 1.43
         },
         "everyRuleAgain": {
           "runs": 300,
-          "median": 0.000925,
-          "p95": 0.00164,
-          "p99": 0.00299,
-          "most": 0.0588
+          "median": 0.00102,
+          "p95": 0.00207,
+          "p99": 0.014,
+          "most": 0.0257
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.00433,
-          "p95": 0.00588,
-          "p99": 0.0326,
-          "most": 2.33
+          "median": 0.00411,
+          "p95": 0.00731,
+          "p99": 0.0328,
+          "most": 3.3
         },
         "replay": {
           "runs": 5,
-          "median": 0.76,
-          "p95": 1.35,
-          "p99": 1.35,
-          "most": 1.35
+          "median": 0.686,
+          "p95": 1.33,
+          "p99": 1.33,
+          "most": 1.33
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
       "sameAsWorkingAllOut": true,
-      "peakMemoryMB": 179
+      "peakMemoryMB": 183
     },
     {
       "rules": 10,
@@ -72,52 +72,52 @@
       "ms": {
         "readFile": {
           "runs": 300,
-          "median": 0.141,
-          "p95": 0.295,
-          "p99": 0.617,
-          "most": 1.1
+          "median": 0.175,
+          "p95": 0.51,
+          "p99": 1.8,
+          "most": 3.84
         },
         "checkAndExplain": {
           "runs": 300,
-          "median": 0.0749,
-          "p95": 0.146,
-          "p99": 0.206,
-          "most": 1.45
+          "median": 0.0896,
+          "p95": 0.162,
+          "p99": 0.22,
+          "most": 1.89
         },
         "repairs": {
           "runs": 50,
-          "median": 0.2,
-          "p95": 0.41,
-          "p99": 0.817,
-          "most": 0.817
+          "median": 0.298,
+          "p95": 0.744,
+          "p99": 5.48,
+          "most": 5.48
         },
         "order": {
           "runs": 50,
-          "median": 0.276,
-          "p95": 0.648,
-          "p99": 2.7,
-          "most": 2.7
+          "median": 0.362,
+          "p95": 0.697,
+          "p99": 1.64,
+          "most": 1.64
         },
         "everyRuleAgain": {
           "runs": 300,
-          "median": 0.00384,
-          "p95": 0.0055,
-          "p99": 0.0339,
-          "most": 0.0689
+          "median": 0.0033,
+          "p95": 0.00513,
+          "p99": 0.0275,
+          "most": 0.04
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.00323,
-          "p95": 0.00515,
-          "p99": 0.0186,
-          "most": 2.15
+          "median": 0.00439,
+          "p95": 0.00691,
+          "p99": 0.0361,
+          "most": 3.75
         },
         "replay": {
           "runs": 5,
-          "median": 1.08,
-          "p95": 1.99,
-          "p99": 1.99,
-          "most": 1.99
+          "median": 0.962,
+          "p95": 1.73,
+          "p99": 1.73,
+          "most": 1.73
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
@@ -130,173 +130,173 @@
       "ms": {
         "readFile": {
           "runs": 300,
-          "median": 0.981,
-          "p95": 2.33,
-          "p99": 3.41,
-          "most": 4.48
+          "median": 1.11,
+          "p95": 2.75,
+          "p99": 3.5,
+          "most": 5.34
         },
         "checkAndExplain": {
           "runs": 300,
-          "median": 0.0762,
-          "p95": 0.141,
-          "p99": 0.311,
-          "most": 1.27
+          "median": 0.082,
+          "p95": 0.151,
+          "p99": 0.305,
+          "most": 3
         },
         "repairs": {
           "runs": 50,
-          "median": 0.446,
-          "p95": 0.857,
-          "p99": 1.2,
-          "most": 1.2
+          "median": 0.601,
+          "p95": 1.21,
+          "p99": 1.68,
+          "most": 1.68
         },
         "order": {
           "runs": 50,
-          "median": 0.35,
-          "p95": 0.563,
-          "p99": 1.46,
-          "most": 1.46
+          "median": 0.412,
+          "p95": 1.46,
+          "p99": 5.98,
+          "most": 5.98
         },
         "everyRuleAgain": {
           "runs": 300,
-          "median": 0.0236,
-          "p95": 0.0448,
-          "p99": 0.0758,
-          "most": 0.423
+          "median": 0.0296,
+          "p95": 0.0552,
+          "p99": 0.093,
+          "most": 2.26
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.00319,
-          "p95": 0.00453,
-          "p99": 0.0203,
-          "most": 0.0799
+          "median": 0.00358,
+          "p95": 0.00658,
+          "p99": 0.0225,
+          "most": 0.196
         },
         "replay": {
           "runs": 5,
-          "median": 3,
-          "p95": 4.08,
-          "p99": 4.08,
-          "most": 4.08
+          "median": 5.41,
+          "p95": 8.39,
+          "p99": 8.39,
+          "most": 8.39
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
       "sameAsWorkingAllOut": true,
-      "peakMemoryMB": 205
+      "peakMemoryMB": 197
     },
     {
       "rules": 1000,
       "values": 3000,
       "ms": {
         "readFile": {
-          "runs": 247,
-          "median": 9.67,
-          "p95": 13.7,
-          "p99": 20.8,
-          "most": 21.6
+          "runs": 176,
+          "median": 14.3,
+          "p95": 19.6,
+          "p99": 25,
+          "most": 25.6
         },
         "checkAndExplain": {
           "runs": 300,
-          "median": 0.509,
-          "p95": 1.05,
-          "p99": 1.75,
-          "most": 2.2
+          "median": 0.905,
+          "p95": 1.32,
+          "p99": 2.43,
+          "most": 4.7
         },
         "repairs": {
           "runs": 50,
-          "median": 3.9,
-          "p95": 5.77,
-          "p99": 7.84,
-          "most": 7.84
+          "median": 7.23,
+          "p95": 8.66,
+          "p99": 11.1,
+          "most": 11.1
         },
         "order": {
           "runs": 50,
-          "median": 1.41,
-          "p95": 2.72,
-          "p99": 5.43,
-          "most": 5.43
+          "median": 2.3,
+          "p95": 3.28,
+          "p99": 3.32,
+          "most": 3.32
         },
         "everyRuleAgain": {
           "runs": 300,
-          "median": 0.333,
-          "p95": 0.802,
-          "p99": 0.859,
-          "most": 1.82
+          "median": 0.569,
+          "p95": 0.775,
+          "p99": 0.927,
+          "most": 1.62
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.00334,
-          "p95": 0.00697,
-          "p99": 0.0267,
-          "most": 0.0794
+          "median": 0.00646,
+          "p95": 0.012,
+          "p99": 0.0419,
+          "most": 0.268
         },
         "replay": {
           "runs": 5,
-          "median": 22.7,
-          "p95": 37.4,
-          "p99": 37.4,
-          "most": 37.4
+          "median": 32,
+          "p95": 39.4,
+          "p99": 39.4,
+          "most": 39.4
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
       "sameAsWorkingAllOut": true,
-      "peakMemoryMB": 272
+      "peakMemoryMB": 275
     },
     {
       "rules": 10000,
       "values": 30000,
       "ms": {
         "readFile": {
-          "runs": 19,
-          "median": 131,
-          "p95": 180,
-          "p99": 180,
-          "most": 180
+          "runs": 14,
+          "median": 192,
+          "p95": 228,
+          "p99": 228,
+          "most": 228
         },
         "checkAndExplain": {
-          "runs": 300,
-          "median": 7.67,
-          "p95": 10.6,
-          "p99": 11.5,
-          "most": 11.8
+          "runs": 219,
+          "median": 11.4,
+          "p95": 14.9,
+          "p99": 15.9,
+          "most": 17.5
         },
         "repairs": {
-          "runs": 45,
-          "median": 55.2,
-          "p95": 61.4,
-          "p99": 74.8,
-          "most": 74.8
+          "runs": 25,
+          "median": 105,
+          "p95": 110,
+          "p99": 113,
+          "most": 113
         },
         "order": {
           "runs": 50,
-          "median": 20.7,
-          "p95": 27.7,
-          "p99": 32.6,
-          "most": 32.6
+          "median": 32.3,
+          "p95": 43.3,
+          "p99": 45.3,
+          "most": 45.3
         },
         "everyRuleAgain": {
-          "runs": 300,
-          "median": 6.72,
-          "p95": 8.41,
-          "p99": 9.67,
-          "most": 10.7
+          "runs": 243,
+          "median": 9.77,
+          "p95": 14.4,
+          "p99": 16.7,
+          "most": 19.6
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.0055,
-          "p95": 0.019,
-          "p99": 0.0421,
-          "most": 1.64
+          "median": 0.00824,
+          "p95": 0.0126,
+          "p99": 0.0472,
+          "most": 0.171
         },
         "replay": {
           "runs": 5,
-          "median": 252,
-          "p95": 326,
-          "p99": 326,
-          "most": 326
+          "median": 344,
+          "p95": 365,
+          "p99": 365,
+          "most": 365
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
       "sameAsWorkingAllOut": true,
-      "peakMemoryMB": 400
+      "peakMemoryMB": 410
     },
     {
       "rules": 100000,
@@ -304,57 +304,57 @@
       "ms": {
         "readFile": {
           "runs": 5,
-          "median": 2070,
-          "p95": 2260,
-          "p99": 2260,
-          "most": 2260
+          "median": 2550,
+          "p95": 3050,
+          "p99": 3050,
+          "most": 3050
         },
         "checkAndExplain": {
-          "runs": 13,
-          "median": 201,
-          "p95": 258,
-          "p99": 258,
-          "most": 258
+          "runs": 12,
+          "median": 220,
+          "p95": 251,
+          "p99": 251,
+          "most": 251
         },
         "repairs": {
           "runs": 5,
-          "median": 1310,
-          "p95": 1660,
-          "p99": 1660,
-          "most": 1660
+          "median": 1550,
+          "p95": 1650,
+          "p99": 1650,
+          "most": 1650
         },
         "order": {
           "runs": 5,
-          "median": 652,
-          "p95": 671,
-          "p99": 671,
-          "most": 671
+          "median": 616,
+          "p95": 621,
+          "p99": 621,
+          "most": 621
         },
         "everyRuleAgain": {
-          "runs": 14,
-          "median": 173,
-          "p95": 245,
-          "p99": 245,
-          "most": 245
+          "runs": 13,
+          "median": 193,
+          "p95": 225,
+          "p99": 225,
+          "most": 225
         },
         "afterOneValue": {
           "runs": 2000,
-          "median": 0.00813,
-          "p95": 0.0138,
-          "p99": 0.045,
-          "most": 1.67
+          "median": 0.00739,
+          "p95": 0.0123,
+          "p99": 0.0334,
+          "most": 0.0847
         },
         "replay": {
           "runs": 5,
-          "median": 3570,
-          "p95": 4010,
-          "p99": 4010,
-          "most": 4010
+          "median": 4690,
+          "p95": 5250,
+          "p99": 5250,
+          "most": 5250
         }
       },
       "rulesWorkedOutAfterOneValue": 1,
       "sameAsWorkingAllOut": true,
-      "peakMemoryMB": 1857
+      "peakMemoryMB": 2107
     }
   ]
 }

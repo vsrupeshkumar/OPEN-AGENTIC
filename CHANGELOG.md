@@ -28,6 +28,10 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 
 - The glass behind the floating bar was lost in the built site, so text underneath showed through it.
 - Links to the challenge led to a page that does not exist.
+- Found by an independent review of the release check before it was released: a pull request passed when it made a broken rule worse, when its
+  clash was one of many, when the release file pointed at the wrong place, or when its own unknown was hidden by somebody else's clash. Settings
+  given twice were chosen between, a site's refusal did not count, `3.9` passed for later than `3.10`, a slow pattern hung the check, and
+  some policy sentences were read the wrong way round. Each has a test now.
 
 ## [0.22.0] - 2026-12-24
 

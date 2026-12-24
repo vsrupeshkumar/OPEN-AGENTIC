@@ -40,6 +40,9 @@ export function Words() {
         ...p.unless.map((w, i): [string, string] => [i ? (p.join ?? 'and') : 'Unless', w]),
         ...(p.from ? [['From', p.from] as [string, string]] : []),
         ...(p.until ? [['Until', p.until] as [string, string]] : []),
+        ...(p.unused.length
+          ? [['Not used', p.unused.map((w) => `“${w}”`).join(', ')] as [string, string]]
+          : []),
       ]
     : [];
   return (

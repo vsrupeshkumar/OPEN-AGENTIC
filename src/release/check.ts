@@ -111,6 +111,12 @@ const slackAt = (a: Atom, get: Get): Rat | null => {
   return s;
 };
 
+/** Which way one change moves a plain sum: below 0 is away from holding. Null when that cannot be worked out. */
+export function slackMove(release: Release, a: Atom, c: Change): number | null {
+  const [x, y] = [slackAt(a, stateWith(release, [])), slackAt(a, stateWith(release, [c]))];
+  return x && y ? cmp(y, x) : null;
+}
+
 /** Groups tried for one rule, for all broken rules of a check together, and the most groups listed for one rule. */
 export const MAX_TRIES = 60_000;
 const ALL_TRIES = 1_000_000;

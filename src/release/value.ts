@@ -9,7 +9,8 @@ export interface Rat {
 }
 export type Dim = 'number' | 'time' | 'bytes' | 'percent' | `money:${string}`;
 export type Value =
-  | { t: 'amount'; q: Rat; dim: Dim }
+  /** `as` is how it was written, when that could also be a version: 3.10 is 3.1 to one reader and after 3.9 to another. */
+  | { t: 'amount'; q: Rat; dim: Dim; as?: string }
   | { t: 'switch'; on: boolean }
   | { t: 'name'; s: string }
   | { t: 'version'; p: readonly [number, number, number]; pre: string };
@@ -91,7 +92,7 @@ const UNITS: Readonly<Record<string, readonly [Dim, bigint]>> = {
   INR: ['money:INR', 1n],
 };
 const SIGNS: Readonly<Record<string, string>> = { $: 'USD', '€': 'EUR', '£': 'GBP', '₹': 'INR' };
-export const isUnit = (u: string): boolean => u === 'cpu' || Object.hasOwn(UNITS, u);
+export const isUnit = (u: string): boolean => u === 'cpu' || u === 'version' || Object.hasOwn(UNITS, u);
 
 const amount = (n: Rat, unit: string): Value => {
   const [dim, size] = UNITS[unit]!;
@@ -100,6 +101,12 @@ const amount = (n: Rat, unit: string): Value => {
 
 /** Read a value as people and configuration files write it. `unit` is for a bare number whose file leaves the unit out. */
 export function readValue(raw: unknown, unit?: string): Value | null {
+  if (unit === 'version') {
+    const v = /^v?(\d{1,9})(?:\.(\d{1,9}))?$/.exec(String(raw).trim());
+    if (v) return { t: 'version', p: [Number(v[1]), Number(v[2] ?? 0), 0], pre: '' };
+    const full = typeof raw === 'string' ? readValue(raw) : null;
+    return full?.t === 'version' ? full : null;
+  }
   if (typeof raw === 'boolean') return { t: 'switch', on: raw };
   if (typeof raw === 'number') {
     if (!Number.isFinite(raw)) return null;
@@ -122,7 +129,7 @@ export function readValue(raw: unknown, unit?: string): Value | null {
   if (q) {
     const n = decimal(q[1]!);
     const u = q[2] ?? unit;
-    if (n && !u) return { t: 'amount', q: n, dim: 'number' };
+    if (n && !u) return { t: 'amount', q: n, dim: 'number', ...(/^\d+\.\d*0$/.test(s) ? { as: s } : {}) };
     if (n && Object.hasOwn(UNITS, u!)) return amount(n, u!);
   }
   const v = /^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?:-([0-9A-Za-z.-]{1,60}))?(?:\+[0-9A-Za-z.-]+)?$/.exec(s);
@@ -184,13 +191,30 @@ export function rawLike(v: Value, was: unknown, unit?: string): string | number 
 
 /** -1, 0 or 1; null when the two cannot be put in order. */
 export function order(a: Value, b: Value): number | null {
-  if (a.t === 'amount' && b.t === 'amount') return a.dim === b.dim ? cmp(a.q, b.q) : null;
+  if (a.t === 'amount' && b.t === 'amount') {
+    if (a.dim !== b.dim) return null;
+    const c = cmp(a.q, b.q);
+    return (a.as || b.as) && asVersions(a, b) !== c ? null : c;
+  }
   if (a.t === 'version' && b.t === 'version') {
     for (let i = 0; i < 3; i++) if (a.p[i] !== b.p[i]) return a.p[i]! < b.p[i]! ? -1 : 1;
     return a.pre === b.pre ? 0 : !a.pre ? 1 : !b.pre ? -1 : prerelease(a.pre, b.pre);
   }
   return null;
 }
+/** How two numbers compare when they are read as versions. A number that cannot be one compares as itself. */
+function asVersions(a: Value & { t: 'amount' }, b: Value & { t: 'amount' }): number {
+  const [x, y] = [a, b].map((v) => /^(\d+)(?:\.(\d+))?$/.exec(v.as ?? plain(v.q)));
+  if (!x || !y) return cmp(a.q, b.q);
+  for (const i of [1, 2]) {
+    const [p, q] = [BigInt(x[i] ?? 0), BigInt(y[i] ?? 0)];
+    if (p !== q) return p < q ? -1 : 1;
+  }
+  return 0;
+}
+/** Whether two values differ only by whether they are numbers or versions. */
+export const inDoubt = (a: Value, b: Value): boolean =>
+  a.t === 'amount' && b.t === 'amount' && a.dim === b.dim && order(a, b) === null;
 /** Semantic Versioning 2.0.0, rule 11.4. */
 function prerelease(a: string, b: string): number {
   const x = a.split('.');

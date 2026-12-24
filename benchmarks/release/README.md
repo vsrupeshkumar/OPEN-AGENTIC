@@ -47,12 +47,13 @@ Milliseconds, median and 95th percentile. Every rule reads three values, and thr
 
 | Rules   | Read the file | Check and explain | Find repairs  | Find an order | After one value changes | Replay        | Peak memory |
 | ------- | ------------- | ----------------- | ------------- | ------------- | ----------------------- | ------------- | ----------- |
-| 10      | 0.14 (0.29)   | 0.075 (0.15)      | 0.2 (0.41)    | 0.28 (0.65)   | 0.0032 (0.0052)         | 1.1 (2)       | 189 MB      |
-| 100     | 0.98 (2.3)    | 0.076 (0.14)      | 0.45 (0.86)   | 0.35 (0.56)   | 0.0032 (0.0045)         | 3 (4.1)       | 205 MB      |
-| 1,000   | 9.7 (14)      | 0.51 (1.1)        | 3.9 (5.8)     | 1.4 (2.7)     | 0.0033 (0.007)          | 23 (37)       | 272 MB      |
-| 10,000  | 131 (180)     | 7.7 (11)          | 55 (61)       | 21 (28)       | 0.0055 (0.019)          | 252 (326)     | 400 MB      |
-| 100,000 | 2,070 (2,260) | 201 (258)         | 1,310 (1,660) | 652 (671)     | 0.0081 (0.014)          | 3,570 (4,010) | 1,857 MB    |
+| 10      | 0.17 (0.51)   | 0.09 (0.16)       | 0.3 (0.74)    | 0.36 (0.7)    | 0.0044 (0.0069)         | 0.96 (1.7)    | 189 MB      |
+| 100     | 1.1 (2.8)     | 0.082 (0.15)      | 0.6 (1.2)     | 0.41 (1.5)    | 0.0036 (0.0066)         | 5.4 (8.4)     | 197 MB      |
+| 1,000   | 14 (20)       | 0.91 (1.3)        | 7.2 (8.7)     | 2.3 (3.3)     | 0.0065 (0.012)          | 32 (39)       | 275 MB      |
+| 10,000  | 192 (228)     | 11 (15)           | 105 (110)     | 32 (43)       | 0.0082 (0.013)          | 344 (365)     | 410 MB      |
+| 100,000 | 2,550 (3,050) | 220 (251)         | 1,550 (1,650) | 616 (621)     | 0.0074 (0.012)          | 4,690 (5,250) | 2,107 MB    |
 
+The engine was measured again after a review changed it. Run in turn with the version before, on the same afternoon, it is as fast.
 Peak memory includes Node and the bundler, about 180 MB. After one value changes, one rule is worked out again instead of all of them,
 and the outcomes are the same as working all of them out.
 
@@ -62,7 +63,7 @@ so a real network adds its own time.
 
 ## Does it read policy sentences?
 
-80 sentences by a writer who had not seen the reader, sealed until the reader was finished, and measured once
+80 sentences by a writer who had not seen the reader, sealed until the reader was finished. This is the first run
 ([`policy-first-run.json`](policy-first-run.json)). 60 are rules. The other 20 are vague or no rule at all, and the right answer is to ask.
 
 | Read                                         | Right       | Asked back | Wrong |
@@ -74,3 +75,9 @@ so a real network adds its own time.
 The weakest kind is loose paraphrase: 2 of 10 right, 6 asked about, 2 wrong. 10 wrong in 80 is why every reading is a **draft**. Until a
 person agrees to it, it can ask for a look and never stop a release. The 84 sentences it was developed on
 ([`policy-dev.txt`](policy-dev.txt)) all read right, which says nothing about new ones.
+
+**Changed since.** An independent reviewer then wrote sentences of their own and found some that were turned around: "Backups must not be
+deleted within 30 days" was read as at most 30 days, and "Expenses under $50 do not need a receipt" as a receipt that is required. The reader
+now gets the first right, asks about the second, and lists the words of a sentence it did not use. Run again on the sealed 80, every figure
+above is the same ([`policy-results.json`](policy-results.json)). So **those 80 sentences did not catch the mistakes the reviewer found**, and a
+second run on the same sentences is no longer a blind one. The reviewer's sentences are tests now, not a measurement.

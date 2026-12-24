@@ -1,6 +1,13 @@
 /** What a release check comes to, as data, as text and as a pull request comment. */
-import { checkRelease, everyGroup, type Broken, type Result, type Verdict } from '../release/check';
-import type { Problem, Release } from '../release/model';
+import {
+  checkRelease,
+  everyGroup,
+  slackMove,
+  type Broken,
+  type Result,
+  type Verdict,
+} from '../release/check';
+import type { Change, Problem, Release } from '../release/model';
 import { openRelease } from '../release/model';
 import { planOrder, type Plan } from '../release/order';
 import { seal } from '../release/record';
@@ -11,10 +18,14 @@ import type { Assembled } from './repo';
 export interface Report {
   contextcourt: 'release-report/1';
   verdict: Verdict;
-  /** With `of`: whether that change has a part in what is wrong. */
-  of?: { id: string; involved: boolean };
+  /** With `of`: what this comes to for that change alone, and whether it has a part in what is wrong. */
+  of?: { id: string; involved: boolean; verdict: Verdict };
+  /** Rules that were broken before, and the changes that leave them further from holding. */
+  worsened: Array<{ rule: string; by: string[] }>;
   changes: string[];
   idle: string[];
+  /** Changes that were meant to be in and could not be read at all. */
+  leftOut?: string[];
   unread: Assembled['unread'];
   notes: string[];
   result: Result;
@@ -37,7 +48,10 @@ export async function reportOn(
   // Nothing moved and every rule holds: there is nothing to be unsure about.
   let verdict = result.verdict;
   // A value that cannot be read could be the one that breaks a rule.
-  if (verdict === 'CLEAR' && a.unread.length) verdict = 'UNCHECKED';
+  if (verdict === 'CLEAR' && (a.unread.length || a.leftOut?.length)) verdict = 'UNCHECKED';
+  const plan = verdict === 'CLEAR' && ids.length ? planOrder(release) : undefined;
+  // Fine at the end, and not on the way there: a person has to see to it.
+  if (plan && !plan.ok) verdict = 'REVIEW';
   const sealed = await seal(a.file);
   if (!sealed.ok) return sealed;
   const groups =
@@ -47,36 +61,82 @@ export async function reportOn(
           changes: [c.spec.id],
           verdict: checkRelease(release, [c], { explain: false }).verdict,
         }));
-  if (of !== undefined && !ids.includes(of) && !a.idle.includes(of))
+  if (of !== undefined && !ids.includes(of) && !a.idle.includes(of) && !a.unread.some((u) => u.in === of))
     throw new Error(`No branch here is called ${of}.`);
+  const mine = of === undefined ? undefined : verdictOf(release, result, a, plan, of);
   return {
     ok: true,
     release,
     report: {
       contextcourt: 'release-report/1',
       verdict,
-      ...(of === undefined ? {} : { of: { id: of, involved: involves(result, a, of) } }),
+      ...(mine ? { of: { id: of!, involved: mine !== 'CLEAR', verdict: mine } } : {}),
+      worsened: result.broken
+        .filter((b) => b.before && b.worse)
+        .map((b) => ({
+          rule: b.rule,
+          by: release.changes.filter((c) => harms(release, b.rule, c)).map((c) => c.spec.id),
+        })),
       changes: ids,
       idle: a.idle,
+      ...(a.leftOut?.length ? { leftOut: a.leftOut } : {}),
       unread: a.unread,
       notes: a.notes,
       result,
       groups,
       ...(result.verdict === 'STOP' ? { repairs: repairsOf(release) } : {}),
-      ...(verdict === 'CLEAR' && ids.length > 1 ? { plan: planOrder(release) } : {}),
+      ...(plan && (ids.length > 1 || !plan.ok || plan.steps.some((s) => s.wait)) ? { plan } : {}),
       receipt: sealed.sealed.receipt,
     },
   };
 }
-const involves = (r: Result, a: Assembled, id: string): boolean =>
-  r.broken.some((b) => b.conflicts.some((c) => c.changes.includes(id))) ||
-  r.contested.some((c) => c.changes.includes(id)) ||
-  // What nobody could check is everybody's doubt, unless this change moves nothing.
-  (!a.idle.includes(id) && r.verdict !== 'STOP' && r.verdict !== 'REVIEW') ||
-  a.unread.some((u) => u.in === id);
+/** Whether a change on its own moves a rule away from holding. Where that cannot be told, it is taken to. */
+function harms(release: Release, rule: string, c: Change): boolean {
+  const a = release.atoms.find((x) => x.id === rule);
+  if (!a || !a.refs.some((k) => c.set.has(k))) return false;
+  if (!a.slack) return true;
+  const by = slackMove(release, a, c);
+  return by === null || by < 0;
+}
 
-/** The verdict to act on. A clash between two other changes does not hold this one up. */
-export const actOn = (r: Report): Verdict => (r.of && !r.of.involved ? 'CLEAR' : r.verdict);
+/**
+ * What the release comes to for one change. A clash between others does not hold
+ * it up, but that has to be shown: a rule that reads a value it moves and is
+ * broken, contested or not known counts against it, whatever else is wrong.
+ */
+function verdictOf(release: Release, r: Result, a: Assembled, plan: Plan | undefined, id: string): Verdict {
+  const c = release.changes.find((x) => x.spec.id === id);
+  const reads = (rule: string): boolean =>
+    release.atoms.find((x) => x.id === rule)?.refs.some((k) => c!.set.has(k)) ?? false;
+  const found: Verdict[] = [];
+  // Whoever brings a rule in answers for whether it holds.
+  if (a.rulesFrom === id && r.verdict !== 'CLEAR') found.push(r.verdict);
+  if (c) {
+    for (const b of r.broken) {
+      const part = b.before
+        ? b.worse
+          ? harms(release, b.rule, c)
+          : // Where nobody can tell whether it got better or worse, a person looks.
+            reads(b.rule) && !release.atoms.find((x) => x.id === b.rule)!.slack
+        : b.conflicts.some((x) => x.changes.includes(id)) || (!b.all && harms(release, b.rule, c));
+      if (part) found.push(b.confirmed && (!b.before || b.worse) ? 'STOP' : 'REVIEW');
+    }
+    if (r.contested.some((x) => x.changes.includes(id))) found.push('REVIEW');
+    if (plan && !plan.ok) found.push('REVIEW');
+    // A rule nobody can read may be about this change as well.
+    if (r.unknown.some((u) => reads(u.rule) || !release.atoms.some((x) => x.id === u.rule)))
+      found.push('UNCHECKED');
+    // No rule speaks of anything it moves, so nothing about it was checked.
+    if ([...c.set.keys()].every((k) => r.outside.includes(k))) found.push('UNCHECKED');
+  }
+  // A value that cannot be read on the base could have been moved by anyone, seen or not.
+  if (a.leftOut?.length || a.unread.some((u) => u.in === id || u.atBase) || !release.atoms.length)
+    found.push('UNCHECKED');
+  return (['STOP', 'REVIEW', 'UNCHECKED'] as const).find((v) => found.includes(v)) ?? 'CLEAR';
+}
+
+/** The verdict to act on. */
+export const actOn = (r: Report): Verdict => r.of?.verdict ?? r.verdict;
 
 const WORD: Record<Verdict, string> = {
   STOP: 'Stop',
@@ -94,7 +154,11 @@ export function headline(r: Report): string {
     const b = x.broken.find((b2) => !b2.follows) ?? x.broken[0];
     const c = b?.conflicts[0];
     if (!b) return `${word}.`;
-    if (!c?.changes.length) return `${word}. ${b.rule} is broken before any change.`;
+    const by = r.worsened.find((w) => w.rule === b.rule)?.by ?? [];
+    if (!c?.changes.length)
+      return by.length
+        ? `${word}. ${b.rule} was broken before, and ${list(by)} ${by.length > 1 ? 'make' : 'makes'} it worse.`
+        : `${word}. ${b.rule} is broken before any change.`;
     return c.changes.length === 1
       ? `${word}. ${c.changes[0]} breaks ${b.rule}.`
       : `${word}. ${list(c.changes)} each pass alone. Together they break ${b.rule}.`;
@@ -102,8 +166,13 @@ export function headline(r: Report): string {
   if (verdict === 'REVIEW')
     return x.contested.length
       ? `${word}. ${list(x.contested[0]!.changes)} set ${x.contested[0]!.key} to different things.`
-      : `${word}.`;
-  if (verdict === 'UNCHECKED') return `${word}. Nothing here can be called safe yet.`;
+      : r.plan && !r.plan.ok
+        ? `${word}. Every rule holds in the end, but no safe order to get there was found.`
+        : `${word}.`;
+  if (verdict === 'UNCHECKED')
+    return r.leftOut?.length
+      ? `${word}. ${list(r.leftOut)} could not be read, so nothing here can be called safe yet.`
+      : `${word}. Nothing here can be called safe yet.`;
   if (!r.changes.length)
     return `${word}. No rule is broken, and ${r.idle.length ? `${list(r.idle)} ${r.idle.length > 1 ? 'move' : 'moves'}` : 'nothing here moves'} none of the values.`;
   return `${word}. ${many(x.held, 'rule')} ${x.held === 1 ? 'holds' : 'hold'} with ${list(r.changes)} in.`;
@@ -183,10 +252,21 @@ export function planLines(p: Plan): string[] {
   ];
 }
 
+/** What it means for the change that was asked about, when that is not what the headline says. */
+const ofLine = (r: Report): string | null =>
+  !r.of || (r.of.verdict === r.verdict && r.of.verdict !== 'CLEAR')
+    ? null
+    : !r.of.involved
+      ? r.verdict === 'CLEAR'
+        ? null
+        : `${r.of.id} has no part in it, so it is not held up.`
+      : `For ${r.of.id} by itself: ${WORD[r.of.verdict].toLowerCase()}.`;
+
 export function reportWords(r: Report, all = false): string {
   const x = r.result;
   const out = [headline(r)];
-  if (r.of && !r.of.involved && r.verdict !== 'CLEAR') out.push(`${r.of.id} has no part in it.`);
+  const own = ofLine(r);
+  if (own) out.push(own);
   for (const n of r.notes) out.push(n);
   for (const b of x.broken.filter((y) => all || !y.follows)) out.push('', ...brokenLines(b, all));
   for (const c of x.contested) out.push('', `${c.key}: ${list(c.changes)} set it to different things.`);
@@ -208,7 +288,8 @@ export function reportWords(r: Report, all = false): string {
     out.push('', 'Taken as given:', ...x.assumes.map((s) => `  ${s}`));
   }
   out.push('', `Receipt ${r.receipt}`);
-  return out.map(clean).join('\n');
+  // A job log takes "##[" for a command, wherever it stands in a line.
+  return out.map((s) => clean(s).replaceAll('##[', '# #[')).join('\n');
 }
 
 /** Text from a branch, made safe to put in a comment. */
@@ -220,8 +301,8 @@ const code = (s: string) => `\`${clean(s).replaceAll('`', '′').replaceAll('|',
 
 export function reportMarkdown(r: Report): string {
   const out = [`### ${md(headline(r))}`, ''];
-  if (r.of && !r.of.involved && r.verdict !== 'CLEAR')
-    out.push(`This change (${code(r.of.id)}) has no part in it, so it is not held up.`, '');
+  const own = ofLine(r);
+  if (own) out.push(md(own), '');
   for (const b of r.result.broken.filter((y) => !y.follows)) {
     out.push(`**${md(b.rule)}**${b.owner ? ` of ${md(b.owner)}` : ''}: ${code(b.worked)}`, '');
     if (b.because) out.push(md(short(b.because, 300)), '');
@@ -245,7 +326,8 @@ export function reportMarkdown(r: Report): string {
       out.push(`- ${md(repairLine(p))}${p.teams.length ? `. Needs a yes from ${md(list(p.teams))}` : ''}`);
     out.push('');
   }
-  if (r.plan && r.plan.steps.some((s) => s.waitsFor || s.wait))
+  if (r.plan && !r.plan.ok) out.push(...planLines(r.plan).map(md), '');
+  if (r.plan?.steps.some((s) => s.waitsFor || s.wait))
     out.push(
       '**Release them in this order**',
       '',

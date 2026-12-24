@@ -35,6 +35,8 @@ export interface Policy {
   from: string | null;
   until: string | null;
   spans: Span[];
+  /** Words of the sentence that the rule does not use, for whoever agrees to it. */
+  unused: string[];
 }
 export type Reading = { ok: true; policy: Policy } | { ok: false; ask: string };
 
@@ -228,7 +230,7 @@ const OPINION =
 const PAST =
   /\b(?:last (?:week|month|quarter|year|night|sprint)|yesterday|ago|previously|formerly|used to|in the past|at the time|back then)\b/i;
 
-const ROLE_END = String.raw`(?=$|[,.;:]|\s+(?:before|for|when|if|unless|on|in|to|and then|prior|by|first|within|as)\b)`;
+const ROLE_END = String.raw`(?=$|[,.;:]|\s+(?:before|for|when|if|unless|on(?!-)|in|to|and then|prior|by|first|within|as)\b)`;
 const APPROVAL = String.raw`(?:(?:prior |written |explicit |formal )?(?:approval|sign-?off|sign off|authori[sz]ation|permission|consent|review|clearance|blessing|go-ahead))s?`;
 const APPROVED = String.raw`(?:pre-?)?(?:approved|signed off(?: on)?|authori[sz]ed|reviewed|cleared|okayed|green-?lit)`;
 const APPROVE = String.raw`(?:approve|sign off on|sign off|authori[sz]e|review|clear|okay|green-?light)`;
@@ -289,7 +291,7 @@ export function singular(s: string): string {
     ? w
     : /[^aeiou]ies$/.test(w)
       ? w.replace(/ies$/, 'y')
-      : /(?:ch|sh|x|ss|zz)es$/.test(w)
+      : /(?:ch|sh|x|ss|zz|bonus|virus|campus|status)es$/.test(w)
         ? w.replace(/es$/, '')
         : /[a-z]s$/.test(w)
           ? w.replace(/s$/, '')
@@ -377,7 +379,7 @@ const WAYS: Try[] = [
   ],
   [
     re(
-      String.raw`^(?:\S+ ){0,4}?${APPROVAL} (?<w>(?:is|are) (?:not|no longer) (?:needed|required|necessary)) (?:for|to|on|before) (?<s>.+)$`,
+      String.raw`^(?:\S+ ){0,4}?${APPROVAL}(?: (?:from|by|of) \S+(?: \S+){0,3}?)? (?<w>(?:is|are) (?:not|no longer) (?:needed|required|necessary)) (?:for|to|on|before) (?<s>.+)$`,
     ),
     (m) => main(object(g(m, 's')), { kind: 'none' }, g(m, 'w')),
   ],
@@ -581,6 +583,13 @@ function boundIn(s: string, limit: Found): Main | null {
   const words = g(m, 'w');
   // What the amount is of has to be the thing itself, not something it acts on.
   if (re(String.raw`\b(?:${APPROVE}|any|an?|the|every|each|all)\b`).test(words)) return null;
+  if (
+    /\b(?:needed|required|necessary|anyone|anybody|someone|people|persons?|customers?|users?)\b/i.test(words)
+  )
+    return null;
+  // What comes after an amount can be a second thing that is asked for.
+  if (/^(?:and|or|but|plus)\b/i.test(after) && re(`${VERB.source}|${APPROVED}|${APPROVAL}`).test(after))
+    throw new Ask('It asks for two things. Say it as two rules.');
   if (re(APPROVED).test(words) || re(`^${APPROVAL}`).test(after)) {
     if (limit.unit !== 'count') return null;
   }
@@ -611,6 +620,8 @@ function read(raw: string): Policy {
     .replace(/\s+/g, ' ')
     .trim();
   if (!/[a-z]/i.test(text)) throw new Ask('There is no sentence here.');
+  if (/^(?:not (?:every|all|each|any)|neither|none|hardly|few)\b/i.test(text))
+    throw new Ask('It says what does not hold for all of them. What has to hold, and for which?');
   if (/\?/.test(text)) throw new Ask('This is a question, not a rule.');
   if (OPINION.test(text)) throw new Ask('This reads as an opinion or a proposal. What was decided?');
   if (PAST.test(text)) throw new Ask('This tells what was so. Is it a rule now?');
@@ -625,7 +636,11 @@ function read(raw: string): Policy {
     unlessJoin = c.join ?? unlessJoin;
   };
   const sentences = text.split(/(?<=[.;!])\s+(?=[A-Z])/);
-  let s = sentences.shift()!.replace(/[.;!]+$/, '');
+  // "By finance and by legal" is two who approve, said with one word more.
+  let s = sentences
+    .shift()!
+    .replace(/[.;!]+$/, '')
+    .replace(/\b(by|from) ([^,]+?) (and|or) \1 /i, '$1 $2 $3 ');
   for (const more of sentences) {
     const m =
       /^(?:this|the rule|it|that) (?:does not|doesn't) apply (?:to|when|if|for|in|on|during|where) (.+?)[.;!]*$/i.exec(
@@ -832,6 +847,14 @@ function read(raw: string): Policy {
       found = m && make(pronoun(m, named));
       if (found) break;
     }
+  if (found) check(s, found, own[0]);
+  // "Deployments on Fridays are not allowed" does not forbid all of them.
+  const part =
+    found?.demand.kind === 'forbidden' &&
+    /^\S+(?: \S+){0,3}? ((?:on|during|at|before|after|outside|between) .+?) (?:is|are|may|must|can|cannot|shall|should)\b/i.exec(
+      s,
+    );
+  if (part && !own[0]) when.push(part[1]!);
   // "At least two reviewers must approve it" is about how many approvals it has.
   if (found?.demand.kind === 'approval' && own[0]?.unit === 'count' && own[0].index < 4)
     found = { ...found, demand: { kind: 'bound' } };
@@ -841,6 +864,14 @@ function read(raw: string): Policy {
     return { part, text: t, start, end: start < 0 ? -1 : start + t.length };
   };
   const out = limit as Found | null;
+  const spans = [
+    at('subject', found.subject),
+    ...(out ? [at('limit', out.text)] : []),
+    at('demand', found.words),
+    ...when.map((w) => at('when', w)),
+    ...unless.map((w) => at('unless', w)),
+    ...said.map(([p, t]) => at(p, t)),
+  ];
   return {
     subject: found.subject,
     limit: out ? { op: out.op, amount: out.amount, unit: out.unit } : null,
@@ -850,15 +881,54 @@ function read(raw: string): Policy {
     join: unless.length ? unlessJoin : whenJoin && when.length > 1 ? whenJoin : null,
     from,
     until,
-    spans: [
-      at('subject', found.subject),
-      ...(out ? [at('limit', out.text)] : []),
-      at('demand', found.words),
-      ...when.map((w) => at('when', w)),
-      ...unless.map((w) => at('unless', w)),
-      ...said.map(([p, t]) => at(p, t)),
-    ],
+    spans,
+    unused: unusedIn(
+      text,
+      spans,
+      `${found.subject} ${found.demand.kind === 'approval' ? found.demand.who : ''}`,
+    ),
   };
+}
+const NOT = /\b(?:not|no|nor|neither|none|never|nobody|cannot|without)\b|n't\b/i;
+/** The readings that would turn a sentence around or lose half of it. Those are asked about. */
+function check(s: string, m: Main, own: Found | undefined): void {
+  const who = (m.demand.kind === 'approval' && m.demand.who) || '';
+  if (NOT.test(m.subject) || NOT.test(who))
+    throw new Ask('Is something required here, or is it only said that it need not be?');
+  if (/(?:^| )(?:and|or|the)$/.test(who)) throw new Ask('Who has to approve it?');
+  if (m.demand.kind === 'forbidden' && re(String.raw`\b(?:${APPROVE}|${APPROVED})\b`).test(s))
+    throw new Ask('It says who may not approve it. Who has to?');
+  if (
+    own?.unit === 'count' &&
+    /\b(?:anyone|anybody|someone|people|persons?|customers?|users?)$/i.test(s.slice(0, own.index).trim())
+  )
+    throw new Ask(`What is ${own.amount} counted in?`);
+  if (m.demand.kind === 'approval' && own && /^within\b/i.test(own.text))
+    throw new Ask('Is the time a limit for the approval, or does the rule only hold that long?');
+}
+const SMALL =
+  /^(?:a|an|the|all|any|every|each|and|or|of|to|for|by|with|be|is|are|been|being|has|have|had|it|its|they|their|our|your|we|that|which|this|these|those|than|then|must|may|can|shall|should|will|always|first|if|when|unless|except|only|before|at|as|more|less|least|most|up|value|amount|amounts|new|no|after|until|use)$/i;
+/** What of a sentence no part of the rule stands for. */
+function unusedIn(text: string, spans: readonly Span[], used: string): string[] {
+  const held = used.toLowerCase();
+  const out: string[] = [];
+  let run: string[] = [];
+  const close = () => {
+    while (run.length && SMALL.test(run[0]!)) run.shift();
+    while (run.length && SMALL.test(run.at(-1)!)) run.pop();
+    if (run.length) out.push(run.join(' '));
+    run = [];
+  };
+  for (const w of text.matchAll(/[^\s,.;:!()]+(?:[.,]\d+)*/g)) {
+    const word = w[0].toLowerCase();
+    const inside = spans.some((x) => x.start >= 0 && w.index >= x.start && w.index < x.end);
+    const known = held.split(/[^\p{L}\p{N}'-]+/u).some((h) => h === word || h === singular(word));
+    if (inside || (known && !SMALL.test(word)) || re(`^(?:${APPROVED}|${APPROVAL}|${APPROVE})$`).test(word))
+      close();
+    else run.push(w[0]);
+  }
+  close();
+  return out;
 }
 const mixed = (): never => {
   throw new Ask('It mixes “and” with “or”. Which belong together?');
@@ -871,6 +941,8 @@ function pronoun(m: RegExpExecArray, named: string): RegExpExecArray {
 }
 /** For a bound, the side that is allowed: "must not go over 5" allows up to 5. */
 function allowed(l: Found, words: string): Found {
+  // "Not within 30 days" is not before they are over.
+  if (re(CANNOT).test(words) && l.op === '<=' && /^within\b/i.test(l.text)) return { ...l, op: '>=' };
   const no = re(`(?:${CANNOT}|^no …)`).test(words) && !/\b(?:less|fewer|more|longer) than$/i.test(words);
   const flip = { '>': '<=', '>=': '<', '<': '>=', '<=': '>' } as const;
   return no && (l.op === '>' || l.op === '<') ? { ...l, op: flip[l.op] } : l;

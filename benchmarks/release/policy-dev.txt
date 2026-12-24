@@ -25,7 +25,7 @@ negation | Engineers must not disable audit logging. | engineer ; - ; forbidden 
 negation | No approval is needed for dependency patches. | dependency patch ; - ; none ; 0 ; 0 ; - ; - ; -
 negation | Internal tools are exempt from security review. | internal tool ; - ; none ; 0 ; 0 ; - ; - ; -
 exception | Payments above $5,000 require finance approval unless the vendor is on the approved list. | payment ; > 5000 USD ; approval:finance ; 0 ; 1 ; - ; - ; -
-exception | Unless an incident is open, deployments on Friday are forbidden. | deployment ; - ; forbidden ; 0 ; 1 ; - ; - ; -
+exception | Unless an incident is open, deployments on Friday are forbidden. | deployment ; - ; forbidden ; 1 ; 1 ; - ; - ; -
 exception | All pull requests need two approvals, except documentation fixes. | pull request ; >= 2 count ; bound ; 0 ; 1 ; - ; - ; -
 exception | Customer data must not be exported except when the customer has asked for it in writing. | customer data ; - ; forbidden ; 0 ; 1 ; - ; - ; -
 exception | Refunds over $200 need manager approval unless the order was never shipped or the item arrived damaged. | refund ; > 200 USD ; approval:manager ; 0 ; 2 ; or ; - ; -

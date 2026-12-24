@@ -11,8 +11,16 @@ import { readFile } from 'node:fs/promises';
 import { join, posix, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { parse as parseYaml } from 'yaml';
-import type { ChangeSpec, Problem, Raw, ReleaseFile, ValueSpec } from '../release/model';
+import {
+  LIMITS,
+  type ChangeSpec,
+  type Problem,
+  type Raw,
+  type ReleaseFile,
+  type ValueSpec,
+} from '../release/model';
 import { readValue, same } from '../release/value';
+import { short } from '../scan/words';
 import { splitRead, valueIn, type Where } from './read';
 
 export const NAMES = [
@@ -39,7 +47,11 @@ export interface Assembled {
   /** Branches that move none of the values. */
   idle: string[];
   /** Values that could not be read somewhere. With one of these nothing is called clear. */
-  unread: Array<{ in: string; key: string; why: string }>;
+  unread: Array<{ in: string; key: string; why: string; atBase?: true }>;
+  /** Changes that were meant to be in and could not be fetched. */
+  leftOut?: string[];
+  /** The branch that brings the rules in, when the base has none yet. */
+  rulesFrom?: string;
   /** Things worth knowing about how it was put together. */
   notes: string[];
 }
@@ -129,8 +141,17 @@ export async function findFile(
   );
 }
 
+/** Why a value cannot take the place of another, or null when it can. */
+function misfit(was: Raw | undefined, v: Raw, unit: string | undefined, base: string): string | null {
+  const y = readValue(v, unit);
+  if (!y) return `${short(String(v), 60)} cannot be read as a value.`;
+  const x = was === undefined ? null : readValue(was, unit);
+  return x && (x.t !== y.t || (x.t === 'amount' && y.t === 'amount' && x.dim !== y.dim))
+    ? `It is ${short(String(was), 60)} on ${base}, and ${short(String(v), 60)} is another kind of value.`
+    : null;
+}
 const alike = (a: Raw | undefined, b: Raw | undefined, unit?: string): boolean => {
-  if (a === undefined || b === undefined) return a === b;
+  if (a === undefined || b === undefined || a === b) return a === b;
   const [x, y] = [readValue(a, unit), readValue(b, unit)];
   return x && y ? same(x, y) === true : a === b;
 };
@@ -141,6 +162,8 @@ export async function assemble(o: {
   branches: Branch[];
   file?: string;
   today?: string;
+  /** The branch the answer is for. Where the base has no rules yet, only this one may bring them. */
+  of?: string;
 }): Promise<Assembled> {
   const root = (await git(o.dir, 'rev-parse', '--show-toplevel')).trim();
   const base = await commit(root, o.base);
@@ -151,9 +174,19 @@ export async function assemble(o: {
   const ids = heads.map((h) => h.id);
   const twice = ids.find((x, i) => ids.indexOf(x) !== i);
   if (twice) throw new Error(`${twice} is named twice.`);
-  const found = await findFile(root, o.file, [base, ...heads.map((h) => h.sha)]);
-  if (found.from !== base)
-    notes.push(`${found.path} is not on ${o.base} yet, so it was read from the branch.`);
+  // Looking at one's own working copy, its rules are the ones being written. Everywhere else the base's count.
+  const local = heads.every((h) => h.sha === null);
+  const bring = o.of === undefined ? heads : heads.filter((h) => h.id === o.of);
+  const places = local ? [null, base] : [base, ...bring.map((h) => h.sha)];
+  const found = await findFile(root, o.file, places);
+  let rulesFrom: string | undefined;
+  if (!local && found.from !== base) {
+    const by = bring.find((h) => h.sha === found.from);
+    rulesFrom = by?.id;
+    notes.push(
+      `${found.path} is not on ${o.base} yet, so its rules were read from ${by?.id ?? 'the branch'}.`,
+    );
+  }
   const raw = parseRelease(found.path, found.text);
   if (typeof raw !== 'object' || raw === null || typeof (raw as RepoFile).values !== 'object')
     throw new Error(`${found.path} is not a release file.`);
@@ -161,22 +194,61 @@ export async function assemble(o: {
   const wrong = placeProblems(spec);
   if (wrong.length) throw new Error(wrong.map((p) => `${p.at}: ${p.why}`).join('\n'));
 
+  /** The release file as it is somewhere else: absent, or not to be read, or its values and rules. */
+  const fileAt = async (sha: string | null): Promise<RepoFile | 'none' | 'broken'> => {
+    if (sha === found.from) return spec;
+    const text = await filesAt(root, sha)(found.path);
+    if (text === null) return 'none';
+    try {
+      const f = parseRelease(found.path, text) as RepoFile | null;
+      return typeof f?.values === 'object' && f.values !== null && !placeProblems(f).length ? f : 'broken';
+    } catch {
+      return 'broken';
+    }
+  };
   const unread: Assembled['unread'] = [];
-  const all = async (sha: string | null, name: string | null): Promise<Map<string, Raw>> => {
+  const all = async (
+    sha: string | null,
+    name: string | null,
+    there: RepoFile | 'none' | 'broken',
+  ): Promise<Map<string, Raw>> => {
     const read = filesAt(root, sha);
     const out = new Map<string, Raw>();
     for (const [key, v] of Object.entries(spec.values)) {
+      let at: Value = v;
       if (v.read === undefined) {
-        if (v.value !== undefined) out.set(key, v.value);
-        continue;
+        // Written in the release file itself, so a branch moves it by editing that file.
+        if (v.value === undefined || there === 'none') {
+          if (v.value !== undefined) out.set(key, v.value);
+          continue;
+        }
+        const theirs =
+          there === 'broken' || !Object.hasOwn(there.values, key) ? undefined : there.values[key];
+        if (theirs?.read === undefined) {
+          if (theirs?.value !== undefined) out.set(key, theirs.value);
+          else if (name !== null)
+            unread.push({ in: name, key, why: `${found.path} no longer gives it there.` });
+          continue;
+        }
+        at = theirs;
       }
-      const got = valueIn(v as Where, await read(splitRead(v.read).path));
+      const got = valueIn(at as Where, await read(splitRead(at.read!).path));
       if (got.ok) out.set(key, got.value);
       else if (name !== null) unread.push({ in: name, key, why: got.why });
     }
     return out;
   };
-  const now = await all(base, o.base);
+  const baseFile = await fileAt(base);
+  const now = await all(base, o.base, baseFile);
+  // A value new in the file being written has no earlier one to be compared with.
+  if (found.from !== base)
+    for (const [key, v] of Object.entries(spec.values))
+      if (v.value !== undefined && !now.has(key)) now.set(key, v.value);
+  for (let i = unread.length - 1; i >= 0; i--)
+    if (now.has(unread[i]!.key)) unread.splice(i, 1);
+    else unread[i]!.atBase = true;
+  const rulesIn = (f: RepoFile) =>
+    JSON.stringify([f.rules, Object.entries(f.values).map(([k, { value: _, ...rest }]) => [k, rest])]);
   const changes: ChangeSpec[] = [...(spec.changes ?? [])];
   const idle: string[] = [];
   for (const h of heads) {
@@ -186,16 +258,37 @@ export async function assemble(o: {
         ? (await git(root, 'rev-parse', 'HEAD')).trim()
         : (await git(root, 'merge-base', base, h.sha).catch(() => '')).trim();
     if (!from) throw new Error(`${h.id} and ${o.base} share no history here. Fetch more of it.`);
-    const before = from === base ? now : await all(from, null);
+    const fromFile = await fileAt(from);
+    const before = from === base ? now : await all(from, null, fromFile);
     const missing = unread.length;
-    const after = await all(h.sha, h.id);
+    const ownFile = await fileAt(h.sha);
+    const after = await all(h.sha, h.id, ownFile);
+    if (
+      found.from === base &&
+      typeof fromFile === 'object' &&
+      (typeof ownFile !== 'object' || rulesIn(ownFile) !== rulesIn(fromFile))
+    )
+      notes.push(
+        `${h.id} also changes the rules in ${found.path}. It was held to the ones on ${o.base}, not to its own.`,
+      );
     // What the base could not read either is not this branch's doing. It is reported once.
     for (let i = unread.length - 1; i >= missing; i--) if (!before.has(unread[i]!.key)) unread.splice(i, 1);
     const set = Object.fromEntries(
       [...after].filter(([k, v]) => !alike(before.get(k), v, spec.values[k]!.unit)),
     );
+    // One branch with a value nobody can use is that branch's trouble, and not a reason to check none of them.
+    for (const [key, v] of Object.entries(set)) {
+      const why = misfit(now.get(key), v, spec.values[key]!.unit, o.base);
+      if (!why) continue;
+      unread.push({ in: h.id, key, why });
+      delete set[key];
+    }
+    if (Object.keys(set).length > LIMITS.sets) {
+      unread.push({ in: h.id, key: 'all of them', why: `It moves more than ${LIMITS.sets} values.` });
+      for (const key of Object.keys(set)) delete set[key];
+    }
     if (!Object.keys(set).length) {
-      idle.push(h.id);
+      if (!unread.some((u) => u.in === h.id)) idle.push(h.id);
       continue;
     }
     const why =
@@ -222,6 +315,7 @@ export async function assemble(o: {
     file: { ...spec, on: spec.on ?? o.today ?? new Date().toISOString().slice(0, 10), values, changes },
     idle,
     unread,
+    ...(rulesFrom === undefined ? {} : { rulesFrom }),
     notes,
   };
 }

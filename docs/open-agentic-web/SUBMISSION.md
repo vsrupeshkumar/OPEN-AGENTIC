@@ -42,15 +42,15 @@ UNCHECKED is never shown as a pass. If one site is down, the answer is "not chec
 
 ## Measured
 
-| What                                                                                    | Result        |
-| --------------------------------------------------------------------------------------- | ------------- |
-| Bad releases stopped, of 6,000 made up and answered by a separate reference             | 1,131 / 1,131 |
-| Good releases stopped                                                                   | 0 / 4,869     |
-| Bad ones let through when each change is checked alone, against the same rules          | 198           |
-| Repairs offered that keep every rule                                                    | 3,653 / 3,653 |
-| Checking 10,000 rules, with the explanation                                             | 8 ms          |
-| First visit to verdict, asking three sites on three origins on one machine              | 1.1 s         |
-| Policy sentences by another writer, measured once: read right, asked back, read wrong   | 58, 12, 10 of 80 |
+| What                                                                              | Result           |
+| --------------------------------------------------------------------------------- | ---------------- |
+| Bad releases stopped, of 6,000 made up and answered by a separate reference       | 1,131 / 1,131    |
+| Good releases stopped                                                             | 0 / 4,869        |
+| Bad ones let through when each change is checked alone, against the same rules    | 198              |
+| Repairs offered that keep every rule                                              | 3,653 / 3,653    |
+| Checking 10,000 rules, with the explanation                                       | 11 ms            |
+| First visit to verdict, asking three sites on three origins on one machine        | 1.1 s            |
+| Policy sentences by another writer, first run: read right, asked back, read wrong | 58, 12, 10 of 80 |
 
 [How, with the weak spots and the raw numbers](../../benchmarks/release/README.md).
 

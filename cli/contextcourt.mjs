@@ -8,6 +8,7 @@ import { parseArgs, promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 // \0rolldown/runtime.js
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __require = /* #__PURE__ */ (() => createRequire(import.meta.url))();
@@ -11141,16 +11142,16 @@ async function hookReply(o, event) {
 var CONDITION = /\b(?:unless|except|if|when|where|until|while|only|for now|yet|here|this (?:pr|time|change|case|test|line|method|function|class)|in (?:this|these|that)|more than|anymore|without|because of this|directly|as the|as a|in (?:the )?(?:test|tests|name|title))\b/i;
 /** Someone reporting what they did, not stating a rule. */
 var REPORT = /^(?:fixed|done|addressed|updated|changed|good|thanks|thank|yes|no,|ok|sure|valid|agreed|i )/i;
-var NOT = String.raw`(?:do not|don['’]?t|never|avoid|(?:we )?(?:should not|shouldn['’]?t|must not|don['’]?t|do not))`;
+var NOT$1 = String.raw`(?:do not|don['’]?t|never|avoid|(?:we )?(?:should not|shouldn['’]?t|must not|don['’]?t|do not))`;
 var EDIT = String.raw`(?:touch|edit|chang|modify|updat|commit)(?:e|ing|ying)?`;
 var FILE = String.raw`[\w.*/@-]*\.[A-Za-z][A-Za-z0-9]{0,9}`;
 var FOLDER = String.raw`[\w./@*-]*[\w@*]`;
-var HANDS_OFF = new RegExp(String.raw`^${NOT}\s+(?:be )?${EDIT}\s+(?:the |any |to )?[\x60'"]?(${FILE})[\x60'"]?(?: files?)?$`, "i");
-var HANDS_OFF_FOLDER = new RegExp(String.raw`^${NOT}\s+(?:be )?${EDIT}\s+(?:any |the )*(?:files?|anything|code)\s+(?:under|inside|in)\s+(?:the |any )*[\x60'"]?(${FOLDER})/?[\x60'"]?(?: (?:folders?|director(?:y|ies)|dirs?))?$`, "i");
-var THIS_FILE = new RegExp(String.raw`^${NOT}\s+(?:be )?${EDIT}\s+(?:this|that|the) file$`, "i");
-var STAY_INSIDE = new RegExp(String.raw`^${NOT}\s+(?:be )?${EDIT}\s+(?:any |other )*(?:files?|anything|code)\s+outside(?: of)?\s+(?:the )?[\x60'"]?(${FOLDER})/?[\x60'"]?(?: (?:folder|directory|dir|package))?$`, "i");
+var HANDS_OFF = new RegExp(String.raw`^${NOT$1}\s+(?:be )?${EDIT}\s+(?:the |any |to )?[\x60'"]?(${FILE})[\x60'"]?(?: files?)?$`, "i");
+var HANDS_OFF_FOLDER = new RegExp(String.raw`^${NOT$1}\s+(?:be )?${EDIT}\s+(?:any |the )*(?:files?|anything|code)\s+(?:under|inside|in)\s+(?:the |any )*[\x60'"]?(${FOLDER})/?[\x60'"]?(?: (?:folders?|director(?:y|ies)|dirs?))?$`, "i");
+var THIS_FILE = new RegExp(String.raw`^${NOT$1}\s+(?:be )?${EDIT}\s+(?:this|that|the) file$`, "i");
+var STAY_INSIDE = new RegExp(String.raw`^${NOT$1}\s+(?:be )?${EDIT}\s+(?:any |other )*(?:files?|anything|code)\s+outside(?: of)?\s+(?:the )?[\x60'"]?(${FOLDER})/?[\x60'"]?(?: (?:folder|directory|dir|package))?$`, "i");
 var INSTEAD = /^use\s+`([^`]{2,60})`\s+(?:instead of|rather than|not)\s+`([^`]{2,60})`$/i;
-var NO_USE = new RegExp(String.raw`^${NOT}\s+(?:us|call|import)(?:e|ing)?\s+\x60([^\x60]{2,60})\x60$`, "i");
+var NO_USE = new RegExp(String.raw`^${NOT$1}\s+(?:us|call|import)(?:e|ing)?\s+\x60([^\x60]{2,60})\x60$`, "i");
 /** `ms.date` is a field, not a file. */
 var looksLikeFile = (t) => /[/*]/.test(t) || /^\.\w+$/.test(t) || /\.(?:lock|json|ya?ml|toml|mdx?|txt|sum|mod|cfg|ini|xml|props|config|[cm]?[jt]sx?|css|html|py|rb|go|rs|java|kt|cs|fs|vb|cc?|cpp|hh?|hpp|php|swift|sh|ps1|sql)$/i.test(t);
 var sentences = (text) => text.replace(/https?:\/\/\S+/g, " ").replace(/\s*\([^()]*\)/g, (m) => /^\(\)$/.test(m.trim()) ? m : "").split(/\r?\n|(?<=[.!?;])\s+|,\s+(?=but |and |please |it |it['’]s |its )/).map((s) => s.replace(/^[\s>*-]*(?:nit:?\s*)?/i, "").replace(/^@[\w-]+[,:]?\s*(?:-\s*)?/, "").replace(/^(?:please|pls),?\s+/i, "").replace(/[\s,]*(?:please|as well|either|@[\w-]+|🙏)\s*[.!]*$/i, "").replace(/[.!;\s]+$/, "").replace(/\s+(?:as|because|since) (?:they|it|this) (?:is|are) (?:auto-?\s?)?generated$/i, "").trim()).filter(Boolean);
@@ -12336,7 +12337,7 @@ var SIGNS = {
 	"£": "GBP",
 	"₹": "INR"
 };
-var isUnit = (u) => u === "cpu" || Object.hasOwn(UNITS, u);
+var isUnit = (u) => u === "cpu" || u === "version" || Object.hasOwn(UNITS, u);
 var amount = (n, unit) => {
 	const [dim, size] = UNITS[unit];
 	return {
@@ -12347,6 +12348,20 @@ var amount = (n, unit) => {
 };
 /** Read a value as people and configuration files write it. `unit` is for a bare number whose file leaves the unit out. */
 function readValue(raw, unit) {
+	if (unit === "version") {
+		const v = /^v?(\d{1,9})(?:\.(\d{1,9}))?$/.exec(String(raw).trim());
+		if (v) return {
+			t: "version",
+			p: [
+				Number(v[1]),
+				Number(v[2] ?? 0),
+				0
+			],
+			pre: ""
+		};
+		const full = typeof raw === "string" ? readValue(raw) : null;
+		return full?.t === "version" ? full : null;
+	}
 	if (typeof raw === "boolean") return {
 		t: "switch",
 		on: raw
@@ -12383,7 +12398,8 @@ function readValue(raw, unit) {
 		if (n && !u) return {
 			t: "amount",
 			q: n,
-			dim: "number"
+			dim: "number",
+			.../^\d+\.\d*0$/.test(s) ? { as: s } : {}
 		};
 		if (n && Object.hasOwn(UNITS, u)) return amount(n, u);
 	}
@@ -12459,13 +12475,29 @@ function rawLike(v, was, unit) {
 }
 /** -1, 0 or 1; null when the two cannot be put in order. */
 function order(a, b) {
-	if (a.t === "amount" && b.t === "amount") return a.dim === b.dim ? cmp(a.q, b.q) : null;
+	if (a.t === "amount" && b.t === "amount") {
+		if (a.dim !== b.dim) return null;
+		const c = cmp(a.q, b.q);
+		return (a.as || b.as) && asVersions(a, b) !== c ? null : c;
+	}
 	if (a.t === "version" && b.t === "version") {
 		for (let i = 0; i < 3; i++) if (a.p[i] !== b.p[i]) return a.p[i] < b.p[i] ? -1 : 1;
 		return a.pre === b.pre ? 0 : !a.pre ? 1 : !b.pre ? -1 : prerelease(a.pre, b.pre);
 	}
 	return null;
 }
+/** How two numbers compare when they are read as versions. A number that cannot be one compares as itself. */
+function asVersions(a, b) {
+	const [x, y] = [a, b].map((v) => /^(\d+)(?:\.(\d+))?$/.exec(v.as ?? plain$1(v.q)));
+	if (!x || !y) return cmp(a.q, b.q);
+	for (const i of [1, 2]) {
+		const [p, q] = [BigInt(x[i] ?? 0), BigInt(y[i] ?? 0)];
+		if (p !== q) return p < q ? -1 : 1;
+	}
+	return 0;
+}
+/** Whether two values differ only by whether they are numbers or versions. */
+var inDoubt$1 = (a, b) => a.t === "amount" && b.t === "amount" && a.dim === b.dim && order(a, b) === null;
 /** Semantic Versioning 2.0.0, rule 11.4. */
 function prerelease(a, b) {
 	const x = a.split(".");
@@ -12888,6 +12920,10 @@ function valueOf(n, get) {
 		}
 	}
 }
+var unlike = (a, b) => {
+	if (!inDoubt$1(a, b)) return new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+	return new RuleError(`${a.t === "amount" && a.as || b.t === "amount" && b.as} is one thing as a number and another as a version. Give the values "unit": "version", or write the number without the last 0.`);
+};
 /** Whether a rule holds: true, false, or undefined when that is not known. */
 function holds(n, get) {
 	switch (n.k) {
@@ -12912,11 +12948,11 @@ function holds(n, get) {
 			if (a === void 0 || b === void 0) return void 0;
 			if (n.op === "==" || n.op === "!=") {
 				const eq = same(a, b);
-				if (eq === null) throw new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+				if (eq === null) throw unlike(a, b);
 				return n.op === "==" ? eq : !eq;
 			}
 			const c = order(a, b);
-			if (c === null) throw new RuleError(`Cannot compare ${KIND(a)} with ${KIND(b)}.`);
+			if (c === null) throw unlike(a, b);
 			return n.op === ">=" ? c >= 0 : n.op === "<=" ? c <= 0 : n.op === ">" ? c > 0 : c < 0;
 		}
 		case "in": {
@@ -13420,6 +13456,11 @@ var slackAt = (a, get) => {
 	}
 	return s;
 };
+/** Which way one change moves a plain sum: below 0 is away from holding. Null when that cannot be worked out. */
+function slackMove(release, a, c) {
+	const [x, y] = [slackAt(a, stateWith(release, [])), slackAt(a, stateWith(release, [c]))];
+	return x && y ? cmp(y, x) : null;
+}
 /** Groups tried for one rule, for all broken rules of a check together, and the most groups listed for one rule. */
 var MAX_TRIES = 6e4;
 var ALL_TRIES = 1e6;
@@ -14679,7 +14720,7 @@ function dateOf(s) {
 var VAGUE = /\b(?:usually|normally|generally|typically|ideally|probably|often|sometimes|occasionally|preferabl[ey]|reasonabl[ey]|appropriate(?:ly)?|adequate(?:ly)?|sufficient(?:ly)?|excessive(?:ly)?|significant(?:ly)?|substantial(?:ly)?|large|big|huge|small|tiny|high-value|low-value|low-risk|high-risk|expensive|cheap|soon|quick(?:ly)?|prompt(?:ly)?|timely|regular(?:ly)?|periodic(?:ally)?|frequent(?:ly)?|a (?:while|few|couple|lot)|several|many|around|roughly|approximately|about (?=[$€£\d])|or so|as (?:needed|required|necessary)|(?:if|when|where|whenever|wherever) (?:possible|needed|necessary|appropriate|practical|feasible|relevant|applicable|required)|try to|aim to|as (?:much|soon|far|little) as|some ?one|somebody|(?:a )?certain|senior|important|unusual|sensible|careful(?:ly)?|too)\b/i;
 var OPINION = /\b(?:I (?:think|believe|guess|feel|wonder|hope|would|wish)|we (?:think|believe|might|could|may want|discussed|talked|are (?:thinking|considering|planning))|maybe|perhaps|let's|in my (?:view|opinion)|seems?|apparently|would be (?:nice|good|great|better)|could be (?:nice|good|worth)|propos(?:e|es|ed|al)|suggest(?:s|ed)?|consider(?:ing)?|should we|thanks|thank you|please note)\b/i;
 var PAST = /\b(?:last (?:week|month|quarter|year|night|sprint)|yesterday|ago|previously|formerly|used to|in the past|at the time|back then)\b/i;
-var ROLE_END = String.raw`(?=$|[,.;:]|\s+(?:before|for|when|if|unless|on|in|to|and then|prior|by|first|within|as)\b)`;
+var ROLE_END = String.raw`(?=$|[,.;:]|\s+(?:before|for|when|if|unless|on(?!-)|in|to|and then|prior|by|first|within|as)\b)`;
 var APPROVAL = String.raw`(?:(?:prior |written |explicit |formal )?(?:approval|sign-?off|sign off|authori[sz]ation|permission|consent|review|clearance|blessing|go-ahead))s?`;
 var APPROVED = String.raw`(?:pre-?)?(?:approved|signed off(?: on)?|authori[sz]ed|reviewed|cleared|okayed|green-?lit)`;
 var APPROVE = String.raw`(?:approve|sign off on|sign off|authori[sz]e|review|clear|okay|green-?light)`;
@@ -14729,7 +14770,7 @@ var KEEP = /(?:ss|us|is|news|data|access|series|status|https|dns|aws|sms|gps|css
 function singular(s) {
 	const words = s.split(" ");
 	const w = words.pop();
-	const one = KEEP.test(w) ? w : /[^aeiou]ies$/.test(w) ? w.replace(/ies$/, "y") : /(?:ch|sh|x|ss|zz)es$/.test(w) ? w.replace(/es$/, "") : /[a-z]s$/.test(w) ? w.replace(/s$/, "") : w;
+	const one = KEEP.test(w) ? w : /[^aeiou]ies$/.test(w) ? w.replace(/ies$/, "y") : /(?:ch|sh|x|ss|zz|bonus|virus|campus|status)es$/.test(w) ? w.replace(/es$/, "") : /[a-z]s$/.test(w) ? w.replace(/s$/, "") : w;
 	return [...words, one].join(" ");
 }
 /** The thing a sentence is about, out of the words before its verb or after "for". */
@@ -14768,7 +14809,7 @@ var WAYS = [
 	[re(String.raw`^(?<w>(?:do not|don't|never) (?<v>\w+)) (?<s>.+?) (?:without|until|before) (?<q>.+)$`), (m) => without(m)],
 	[re(String.raw`^(?<s>.+?) (?<w>(?:do|does|will) (?:not|no longer) (?:need|require)|(?:don't|doesn't|won't) (?:need|require)|no longer (?:needs?|requires?)|never (?:needs?|requires?)|(?:needs?|requires?) no)(?: \S+){0,6}? ${APPROVAL}\b`), (m) => main$1(g(m, "s"), { kind: "none" }, g(m, "w"))],
 	[re(String.raw`^(?<w>no (?:\S+ ){0,4}?${APPROVAL} (?:is|are) (?:needed|required|necessary)) (?:for|to|on|before) (?<s>.+)$`), (m) => main$1(object(g(m, "s")), { kind: "none" }, g(m, "w"))],
-	[re(String.raw`^(?:\S+ ){0,4}?${APPROVAL} (?<w>(?:is|are) (?:not|no longer) (?:needed|required|necessary)) (?:for|to|on|before) (?<s>.+)$`), (m) => main$1(object(g(m, "s")), { kind: "none" }, g(m, "w"))],
+	[re(String.raw`^(?:\S+ ){0,4}?${APPROVAL}(?: (?:from|by|of) \S+(?: \S+){0,3}?)? (?<w>(?:is|are) (?:not|no longer) (?:needed|required|necessary)) (?:for|to|on|before) (?<s>.+)$`), (m) => main$1(object(g(m, "s")), { kind: "none" }, g(m, "w"))],
 	[re(String.raw`^(?<s>.+?) (?<w>(?:is|are) exempt from (?:\S+ ){0,4}?${APPROVAL})`), (m) => main$1(g(m, "s"), { kind: "none" }, g(m, "w"))],
 	[re(String.raw`^(?<s>.+?) (?<w>(?:can|may) (?:\S+ ){1,6}?without (?:\S+ ){0,4}?${APPROVAL})`), (m) => main$1(g(m, "s"), { kind: "none" }, g(m, "w"))],
 	[re(String.raw`^(?<s>.+?) (?<w>(?:is|are|can be|may be) (?:automatically approved|auto-?approved|pre-?approved|approved automatically))\b`), (m) => main$1(g(m, "s"), { kind: "none" }, g(m, "w"))],
@@ -14828,6 +14869,8 @@ function boundIn(s, limit) {
 	if (!m) return null;
 	const words = g(m, "w");
 	if (re(String.raw`\b(?:${APPROVE}|any|an?|the|every|each|all)\b`).test(words)) return null;
+	if (/\b(?:needed|required|necessary|anyone|anybody|someone|people|persons?|customers?|users?)\b/i.test(words)) return null;
+	if (/^(?:and|or|but|plus)\b/i.test(after) && re(`${VERB.source}|${APPROVED}|${APPROVAL}`).test(after)) throw new Ask("It asks for two things. Say it as two rules.");
 	if (re(APPROVED).test(words) || re(`^${APPROVAL}`).test(after)) {
 		if (limit.unit !== "count") return null;
 	}
@@ -14856,6 +14899,7 @@ function read(raw) {
 	if (raw.length > 600) throw new Ask("Give one sentence at a time.");
 	const text = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").replaceAll("’", "'").replace(/\s+/g, " ").trim();
 	if (!/[a-z]/i.test(text)) throw new Ask("There is no sentence here.");
+	if (/^(?:not (?:every|all|each|any)|neither|none|hardly|few)\b/i.test(text)) throw new Ask("It says what does not hold for all of them. What has to hold, and for which?");
 	if (/\?/.test(text)) throw new Ask("This is a question, not a rule.");
 	if (OPINION.test(text)) throw new Ask("This reads as an opinion or a proposal. What was decided?");
 	if (PAST.test(text)) throw new Ask("This tells what was so. Is it a rule now?");
@@ -14869,7 +14913,7 @@ function read(raw) {
 		unlessJoin = c.join ?? unlessJoin;
 	};
 	const sentences = text.split(/(?<=[.;!])\s+(?=[A-Z])/);
-	let s = sentences.shift().replace(/[.;!]+$/, "");
+	let s = sentences.shift().replace(/[.;!]+$/, "").replace(/\b(by|from) ([^,]+?) (and|or) \1 /i, "$1 $2 $3 ");
 	for (const more of sentences) {
 		const m = /^(?:this|the rule|it|that) (?:does not|doesn't) apply (?:to|when|if|for|in|on|during|where) (.+?)[.;!]*$/i.exec(more) ?? /^(?:exceptions?(?: are| is)?:?|except(?: for| when| if)?) (.+?)[.;!]*$/i.exec(more) ?? /^(.+?) (?:is|are) (?:exempt|excluded|excepted)[.;!]*$/i.exec(more);
 		if (!m) throw new Ask("Give one rule at a time.");
@@ -14996,6 +15040,9 @@ function read(raw) {
 		found = m && make(pronoun(m, named));
 		if (found) break;
 	}
+	if (found) check(s, found, own[0]);
+	const part = found?.demand.kind === "forbidden" && /^\S+(?: \S+){0,3}? ((?:on|during|at|before|after|outside|between) .+?) (?:is|are|may|must|can|cannot|shall|should)\b/i.exec(s);
+	if (part && !own[0]) when.push(part[1]);
 	if (found?.demand.kind === "approval" && own[0]?.unit === "count" && own[0].index < 4) found = {
 		...found,
 		demand: { kind: "bound" }
@@ -15011,6 +15058,14 @@ function read(raw) {
 		};
 	};
 	const out = limit;
+	const spans = [
+		at("subject", found.subject),
+		...out ? [at("limit", out.text)] : [],
+		at("demand", found.words),
+		...when.map((w) => at("when", w)),
+		...unless.map((w) => at("unless", w)),
+		...said.map(([p, t]) => at(p, t))
+	];
 	return {
 		subject: found.subject,
 		limit: out ? {
@@ -15024,15 +15079,41 @@ function read(raw) {
 		join: unless.length ? unlessJoin : whenJoin && when.length > 1 ? whenJoin : null,
 		from,
 		until,
-		spans: [
-			at("subject", found.subject),
-			...out ? [at("limit", out.text)] : [],
-			at("demand", found.words),
-			...when.map((w) => at("when", w)),
-			...unless.map((w) => at("unless", w)),
-			...said.map(([p, t]) => at(p, t))
-		]
+		spans,
+		unused: unusedIn(text, spans, `${found.subject} ${found.demand.kind === "approval" ? found.demand.who : ""}`)
 	};
+}
+var NOT = /\b(?:not|no|nor|neither|none|never|nobody|cannot|without)\b|n't\b/i;
+/** The readings that would turn a sentence around or lose half of it. Those are asked about. */
+function check(s, m, own) {
+	const who = m.demand.kind === "approval" && m.demand.who || "";
+	if (NOT.test(m.subject) || NOT.test(who)) throw new Ask("Is something required here, or is it only said that it need not be?");
+	if (/(?:^| )(?:and|or|the)$/.test(who)) throw new Ask("Who has to approve it?");
+	if (m.demand.kind === "forbidden" && re(String.raw`\b(?:${APPROVE}|${APPROVED})\b`).test(s)) throw new Ask("It says who may not approve it. Who has to?");
+	if (own?.unit === "count" && /\b(?:anyone|anybody|someone|people|persons?|customers?|users?)$/i.test(s.slice(0, own.index).trim())) throw new Ask(`What is ${own.amount} counted in?`);
+	if (m.demand.kind === "approval" && own && /^within\b/i.test(own.text)) throw new Ask("Is the time a limit for the approval, or does the rule only hold that long?");
+}
+var SMALL = /^(?:a|an|the|all|any|every|each|and|or|of|to|for|by|with|be|is|are|been|being|has|have|had|it|its|they|their|our|your|we|that|which|this|these|those|than|then|must|may|can|shall|should|will|always|first|if|when|unless|except|only|before|at|as|more|less|least|most|up|value|amount|amounts|new|no|after|until|use)$/i;
+/** What of a sentence no part of the rule stands for. */
+function unusedIn(text, spans, used) {
+	const held = used.toLowerCase();
+	const out = [];
+	let run = [];
+	const close = () => {
+		while (run.length && SMALL.test(run[0])) run.shift();
+		while (run.length && SMALL.test(run.at(-1))) run.pop();
+		if (run.length) out.push(run.join(" "));
+		run = [];
+	};
+	for (const w of text.matchAll(/[^\s,.;:!()]+(?:[.,]\d+)*/g)) {
+		const word = w[0].toLowerCase();
+		const inside = spans.some((x) => x.start >= 0 && w.index >= x.start && w.index < x.end);
+		const known = held.split(/[^\p{L}\p{N}'-]+/u).some((h) => h === word || h === singular(word));
+		if (inside || known && !SMALL.test(word) || re(`^(?:${APPROVED}|${APPROVAL}|${APPROVE})$`).test(word)) close();
+		else run.push(w[0]);
+	}
+	close();
+	return out;
 }
 var mixed = () => {
 	throw new Ask("It mixes “and” with “or”. Which belong together?");
@@ -15044,6 +15125,10 @@ function pronoun(m, named) {
 }
 /** For a bound, the side that is allowed: "must not go over 5" allows up to 5. */
 function allowed(l, words) {
+	if (re(CANNOT).test(words) && l.op === "<=" && /^within\b/i.test(l.text)) return {
+		...l,
+		op: ">="
+	};
 	const no = re(`(?:${CANNOT}|^no …)`).test(words) && !/\b(?:less|fewer|more|longer) than$/i.test(words);
 	const flip = {
 		">": "<=",
@@ -22136,6 +22221,13 @@ var require_public_api = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.stringify = stringify;
 }));
 // src/release-cli/read.ts
+/**
+* One value out of a repository's own files, by where it stands in them:
+* `deploy/api.yaml#spec.template.spec.containers[name=api].env[name=TTL].value`.
+*
+* JSON and YAML are parsed. Any other text file is read with a pattern that has
+* one group. Nothing in a file is ever run.
+*/
 var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
 	var composer = require_composer();
 	var Document = require_Document();
@@ -22236,12 +22328,30 @@ function follow(root, steps) {
 		value: at
 	};
 }
+/** Whether a number read from this text would no longer say what was written, such as 1.10 or 9007199254740993. */
+var loses = (value, source) => /^-?\d+(\.\d+)?$/.test(source) && String(value) !== source;
+/** Keeps such a number as text. Node hands the source of each number to the third argument. */
+var exact = (_, v, from) => typeof v === "number" && from?.source !== void 0 && loses(v, from.source) ? from.source : v;
+var PATTERN_MS = 1e3;
+/** Every match, at most two groups of each. A pattern that takes too long is stopped, so no file can hang the check. */
+function matches(pattern, text) {
+	new RegExp(pattern);
+	try {
+		return JSON.parse(runInNewContext("JSON.stringify([...text.matchAll(new RegExp(pattern, \"gm\"))].slice(0, 1000).map((m) => [...m].slice(0, 3)))", {
+			pattern,
+			text
+		}, { timeout: PATTERN_MS }));
+	} catch (e) {
+		if (e.code === "ERR_SCRIPT_EXECUTION_TIMEOUT") throw new Error("The pattern takes too long on this file. Write a simpler one.", { cause: e });
+		throw e;
+	}
+}
 function documents(path, text) {
-	if (/\.json$/i.test(path)) return [JSON.parse(text)];
+	if (/\.json$/i.test(path)) return [JSON.parse(text, exact)];
 	return (0, import_dist.parseAllDocuments)(text).flatMap((d) => {
 		if (d.errors.length) throw new Error(d.errors[0].message.split("\n")[0]);
 		(0, import_dist.visit)(d, { Scalar: (_, n) => {
-			if ((0, import_dist.isScalar)(n) && typeof n.value === "number" && n.source && String(n.value) !== n.source) n.value = n.source;
+			if ((0, import_dist.isScalar)(n) && typeof n.value === "number" && n.source && loses(n.value, n.source)) n.value = n.source;
 		} });
 		const js = d.toJS({ maxAliasCount: 100 });
 		return js === null ? [] : [js];
@@ -22255,13 +22365,13 @@ function valueIn(where, text) {
 	if (text.length > MOST) return no(`${path} is too large to read.`);
 	try {
 		if (where.match !== void 0) {
-			const hits = [...text.matchAll(new RegExp(where.match, "gm"))];
+			const hits = matches(where.match, text);
 			if (present) return {
 				ok: true,
 				value: hits.length > 0
 			};
 			if (hits.length !== 1) return no(`The pattern is found ${hits.length} times in ${path}. It has to be once.`);
-			if (hits[0].length !== 2 || hits[0][1] === void 0) return no("The pattern needs one group around the value.");
+			if (hits[0].length !== 2 || typeof hits[0][1] !== "string") return no("The pattern needs one group around the value.");
 			return {
 				ok: true,
 				value: hits[0][1].trim()
@@ -22393,8 +22503,15 @@ async function findFile(root, wanted, shas) {
 	}
 	throw new Error(wanted ? `There is no ${wanted}.` : `There is no ${NAMES[0]} here. Start one with: contextcourt release init`);
 }
+/** Why a value cannot take the place of another, or null when it can. */
+function misfit(was, v, unit, base) {
+	const y = readValue(v, unit);
+	if (!y) return `${short(String(v), 60)} cannot be read as a value.`;
+	const x = was === void 0 ? null : readValue(was, unit);
+	return x && (x.t !== y.t || x.t === "amount" && y.t === "amount" && x.dim !== y.dim) ? `It is ${short(String(was), 60)} on ${base}, and ${short(String(v), 60)} is another kind of value.` : null;
+}
 var alike = (a, b, unit) => {
-	if (a === void 0 || b === void 0) return a === b;
+	if (a === void 0 || b === void 0 || a === b) return a === b;
 	const [x, y] = [readValue(a, unit), readValue(b, unit)];
 	return x && y ? same(x, y) === true : a === b;
 };
@@ -22409,23 +22526,57 @@ async function assemble(o) {
 	const ids = heads.map((h) => h.id);
 	const twice = ids.find((x, i) => ids.indexOf(x) !== i);
 	if (twice) throw new Error(`${twice} is named twice.`);
-	const found = await findFile(root, o.file, [base, ...heads.map((h) => h.sha)]);
-	if (found.from !== base) notes.push(`${found.path} is not on ${o.base} yet, so it was read from the branch.`);
+	const local = heads.every((h) => h.sha === null);
+	const bring = o.of === void 0 ? heads : heads.filter((h) => h.id === o.of);
+	const places = local ? [null, base] : [base, ...bring.map((h) => h.sha)];
+	const found = await findFile(root, o.file, places);
+	let rulesFrom;
+	if (!local && found.from !== base) {
+		const by = bring.find((h) => h.sha === found.from);
+		rulesFrom = by?.id;
+		notes.push(`${found.path} is not on ${o.base} yet, so its rules were read from ${by?.id ?? "the branch"}.`);
+	}
 	const raw = parseRelease(found.path, found.text);
 	if (typeof raw !== "object" || raw === null || typeof raw.values !== "object") throw new Error(`${found.path} is not a release file.`);
 	const spec = raw;
 	const wrong = placeProblems(spec);
 	if (wrong.length) throw new Error(wrong.map((p) => `${p.at}: ${p.why}`).join("\n"));
+	/** The release file as it is somewhere else: absent, or not to be read, or its values and rules. */
+	const fileAt = async (sha) => {
+		if (sha === found.from) return spec;
+		const text = await filesAt(root, sha)(found.path);
+		if (text === null) return "none";
+		try {
+			const f = parseRelease(found.path, text);
+			return typeof f?.values === "object" && f.values !== null && !placeProblems(f).length ? f : "broken";
+		} catch {
+			return "broken";
+		}
+	};
 	const unread = [];
-	const all = async (sha, name) => {
+	const all = async (sha, name, there) => {
 		const read = filesAt(root, sha);
 		const out = /* @__PURE__ */ new Map();
 		for (const [key, v] of Object.entries(spec.values)) {
+			let at = v;
 			if (v.read === void 0) {
-				if (v.value !== void 0) out.set(key, v.value);
-				continue;
+				if (v.value === void 0 || there === "none") {
+					if (v.value !== void 0) out.set(key, v.value);
+					continue;
+				}
+				const theirs = there === "broken" || !Object.hasOwn(there.values, key) ? void 0 : there.values[key];
+				if (theirs?.read === void 0) {
+					if (theirs?.value !== void 0) out.set(key, theirs.value);
+					else if (name !== null) unread.push({
+						in: name,
+						key,
+						why: `${found.path} no longer gives it there.`
+					});
+					continue;
+				}
+				at = theirs;
 			}
-			const got = valueIn(v, await read(splitRead(v.read).path));
+			const got = valueIn(at, await read(splitRead(at.read).path));
 			if (got.ok) out.set(key, got.value);
 			else if (name !== null) unread.push({
 				in: name,
@@ -22435,19 +22586,47 @@ async function assemble(o) {
 		}
 		return out;
 	};
-	const now = await all(base, o.base);
+	const baseFile = await fileAt(base);
+	const now = await all(base, o.base, baseFile);
+	if (found.from !== base) {
+		for (const [key, v] of Object.entries(spec.values)) if (v.value !== void 0 && !now.has(key)) now.set(key, v.value);
+	}
+	for (let i = unread.length - 1; i >= 0; i--) if (now.has(unread[i].key)) unread.splice(i, 1);
+	else unread[i].atBase = true;
+	const rulesIn = (f) => JSON.stringify([f.rules, Object.entries(f.values).map(([k, { value: _, ...rest }]) => [k, rest])]);
 	const changes = [...spec.changes ?? []];
 	const idle = [];
 	for (const h of heads) {
 		const from = h.sha === null ? (await git$2(root, "rev-parse", "HEAD")).trim() : (await git$2(root, "merge-base", base, h.sha).catch(() => "")).trim();
 		if (!from) throw new Error(`${h.id} and ${o.base} share no history here. Fetch more of it.`);
-		const before = from === base ? now : await all(from, null);
+		const fromFile = await fileAt(from);
+		const before = from === base ? now : await all(from, null, fromFile);
 		const missing = unread.length;
-		const after = await all(h.sha, h.id);
+		const ownFile = await fileAt(h.sha);
+		const after = await all(h.sha, h.id, ownFile);
+		if (found.from === base && typeof fromFile === "object" && (typeof ownFile !== "object" || rulesIn(ownFile) !== rulesIn(fromFile))) notes.push(`${h.id} also changes the rules in ${found.path}. It was held to the ones on ${o.base}, not to its own.`);
 		for (let i = unread.length - 1; i >= missing; i--) if (!before.has(unread[i].key)) unread.splice(i, 1);
 		const set = Object.fromEntries([...after].filter(([k, v]) => !alike(before.get(k), v, spec.values[k].unit)));
+		for (const [key, v] of Object.entries(set)) {
+			const why = misfit(now.get(key), v, spec.values[key].unit, o.base);
+			if (!why) continue;
+			unread.push({
+				in: h.id,
+				key,
+				why
+			});
+			delete set[key];
+		}
+		if (Object.keys(set).length > LIMITS.sets) {
+			unread.push({
+				in: h.id,
+				key: "all of them",
+				why: `It moves more than ${LIMITS.sets} values.`
+			});
+			for (const key of Object.keys(set)) delete set[key];
+		}
 		if (!Object.keys(set).length) {
-			idle.push(h.id);
+			if (!unread.some((u) => u.in === h.id)) idle.push(h.id);
 			continue;
 		}
 		const why = h.sha === null ? "Not committed yet" : (await git$2(root, "log", "-1", "--format=%s", h.sha)).trim();
@@ -22477,6 +22656,7 @@ async function assemble(o) {
 		},
 		idle,
 		unread,
+		...rulesFrom === void 0 ? {} : { rulesFrom },
 		notes
 	};
 }
@@ -22518,7 +22698,9 @@ async function reportOn(a, of) {
 	const result = checkRelease(release);
 	const ids = release.changes.map((c) => c.spec.id);
 	let verdict = result.verdict;
-	if (verdict === "CLEAR" && a.unread.length) verdict = "UNCHECKED";
+	if (verdict === "CLEAR" && (a.unread.length || a.leftOut?.length)) verdict = "UNCHECKED";
+	const plan = verdict === "CLEAR" && ids.length ? planOrder(release) : void 0;
+	if (plan && !plan.ok) verdict = "REVIEW";
 	const sealed = await seal(a.file);
 	if (!sealed.ok) return sealed;
 	const groups = ids.length <= 5 ? everyGroup(release).map(({ changes, verdict: v }) => ({
@@ -22528,32 +22710,70 @@ async function reportOn(a, of) {
 		changes: [c.spec.id],
 		verdict: checkRelease(release, [c], { explain: false }).verdict
 	}));
-	if (of !== void 0 && !ids.includes(of) && !a.idle.includes(of)) throw new Error(`No branch here is called ${of}.`);
+	if (of !== void 0 && !ids.includes(of) && !a.idle.includes(of) && !a.unread.some((u) => u.in === of)) throw new Error(`No branch here is called ${of}.`);
+	const mine = of === void 0 ? void 0 : verdictOf(release, result, a, plan, of);
 	return {
 		ok: true,
 		release,
 		report: {
 			contextcourt: "release-report/1",
 			verdict,
-			...of === void 0 ? {} : { of: {
+			...mine ? { of: {
 				id: of,
-				involved: involves(result, a, of)
-			} },
+				involved: mine !== "CLEAR",
+				verdict: mine
+			} } : {},
+			worsened: result.broken.filter((b) => b.before && b.worse).map((b) => ({
+				rule: b.rule,
+				by: release.changes.filter((c) => harms(release, b.rule, c)).map((c) => c.spec.id)
+			})),
 			changes: ids,
 			idle: a.idle,
+			...a.leftOut?.length ? { leftOut: a.leftOut } : {},
 			unread: a.unread,
 			notes: a.notes,
 			result,
 			groups,
 			...result.verdict === "STOP" ? { repairs: repairsOf(release) } : {},
-			...verdict === "CLEAR" && ids.length > 1 ? { plan: planOrder(release) } : {},
+			...plan && (ids.length > 1 || !plan.ok || plan.steps.some((s) => s.wait)) ? { plan } : {},
 			receipt: sealed.sealed.receipt
 		}
 	};
 }
-var involves = (r, a, id) => r.broken.some((b) => b.conflicts.some((c) => c.changes.includes(id))) || r.contested.some((c) => c.changes.includes(id)) || !a.idle.includes(id) && r.verdict !== "STOP" && r.verdict !== "REVIEW" || a.unread.some((u) => u.in === id);
-/** The verdict to act on. A clash between two other changes does not hold this one up. */
-var actOn = (r) => r.of && !r.of.involved ? "CLEAR" : r.verdict;
+/** Whether a change on its own moves a rule away from holding. Where that cannot be told, it is taken to. */
+function harms(release, rule, c) {
+	const a = release.atoms.find((x) => x.id === rule);
+	if (!a || !a.refs.some((k) => c.set.has(k))) return false;
+	if (!a.slack) return true;
+	const by = slackMove(release, a, c);
+	return by === null || by < 0;
+}
+/**
+* What the release comes to for one change. A clash between others does not hold
+* it up, but that has to be shown: a rule that reads a value it moves and is
+* broken, contested or not known counts against it, whatever else is wrong.
+*/
+function verdictOf(release, r, a, plan, id) {
+	const c = release.changes.find((x) => x.spec.id === id);
+	const reads = (rule) => release.atoms.find((x) => x.id === rule)?.refs.some((k) => c.set.has(k)) ?? false;
+	const found = [];
+	if (a.rulesFrom === id && r.verdict !== "CLEAR") found.push(r.verdict);
+	if (c) {
+		for (const b of r.broken) if (b.before ? b.worse ? harms(release, b.rule, c) : reads(b.rule) && !release.atoms.find((x) => x.id === b.rule).slack : b.conflicts.some((x) => x.changes.includes(id)) || !b.all && harms(release, b.rule, c)) found.push(b.confirmed && (!b.before || b.worse) ? "STOP" : "REVIEW");
+		if (r.contested.some((x) => x.changes.includes(id))) found.push("REVIEW");
+		if (plan && !plan.ok) found.push("REVIEW");
+		if (r.unknown.some((u) => reads(u.rule) || !release.atoms.some((x) => x.id === u.rule))) found.push("UNCHECKED");
+		if ([...c.set.keys()].every((k) => r.outside.includes(k))) found.push("UNCHECKED");
+	}
+	if (a.leftOut?.length || a.unread.some((u) => u.in === id || u.atBase) || !release.atoms.length) found.push("UNCHECKED");
+	return [
+		"STOP",
+		"REVIEW",
+		"UNCHECKED"
+	].find((v) => found.includes(v)) ?? "CLEAR";
+}
+/** The verdict to act on. */
+var actOn = (r) => r.of?.verdict ?? r.verdict;
 var WORD = {
 	STOP: "Stop",
 	REVIEW: "A person has to look",
@@ -22568,11 +22788,12 @@ function headline(r) {
 		const b = x.broken.find((b2) => !b2.follows) ?? x.broken[0];
 		const c = b?.conflicts[0];
 		if (!b) return `${word}.`;
-		if (!c?.changes.length) return `${word}. ${b.rule} is broken before any change.`;
+		const by = r.worsened.find((w) => w.rule === b.rule)?.by ?? [];
+		if (!c?.changes.length) return by.length ? `${word}. ${b.rule} was broken before, and ${list(by)} ${by.length > 1 ? "make" : "makes"} it worse.` : `${word}. ${b.rule} is broken before any change.`;
 		return c.changes.length === 1 ? `${word}. ${c.changes[0]} breaks ${b.rule}.` : `${word}. ${list(c.changes)} each pass alone. Together they break ${b.rule}.`;
 	}
-	if (verdict === "REVIEW") return x.contested.length ? `${word}. ${list(x.contested[0].changes)} set ${x.contested[0].key} to different things.` : `${word}.`;
-	if (verdict === "UNCHECKED") return `${word}. Nothing here can be called safe yet.`;
+	if (verdict === "REVIEW") return x.contested.length ? `${word}. ${list(x.contested[0].changes)} set ${x.contested[0].key} to different things.` : r.plan && !r.plan.ok ? `${word}. Every rule holds in the end, but no safe order to get there was found.` : `${word}.`;
+	if (verdict === "UNCHECKED") return r.leftOut?.length ? `${word}. ${list(r.leftOut)} could not be read, so nothing here can be called safe yet.` : `${word}. Nothing here can be called safe yet.`;
 	if (!r.changes.length) return `${word}. No rule is broken, and ${r.idle.length ? `${list(r.idle)} ${r.idle.length > 1 ? "move" : "moves"}` : "nothing here moves"} none of the values.`;
 	return `${word}. ${many(x.held, "rule")} ${x.held === 1 ? "holds" : "hold"} with ${list(r.changes)} in.`;
 }
@@ -22611,10 +22832,13 @@ function planLines(p) {
 		...p.back.notAlone.map((x) => `Do not undo ${x.change} alone: ${x.breaks} would break.`)
 	];
 }
+/** What it means for the change that was asked about, when that is not what the headline says. */
+var ofLine = (r) => !r.of || r.of.verdict === r.verdict && r.of.verdict !== "CLEAR" ? null : !r.of.involved ? r.verdict === "CLEAR" ? null : `${r.of.id} has no part in it, so it is not held up.` : `For ${r.of.id} by itself: ${WORD[r.of.verdict].toLowerCase()}.`;
 function reportWords(r, all = false) {
 	const x = r.result;
 	const out = [headline(r)];
-	if (r.of && !r.of.involved && r.verdict !== "CLEAR") out.push(`${r.of.id} has no part in it.`);
+	const own = ofLine(r);
+	if (own) out.push(own);
 	for (const n of r.notes) out.push(n);
 	for (const b of x.broken.filter((y) => all || !y.follows)) out.push("", ...brokenLines(b, all));
 	for (const c of x.contested) out.push("", `${c.key}: ${list(c.changes)} set it to different things.`);
@@ -22636,14 +22860,15 @@ function reportWords(r, all = false) {
 		out.push("", "Taken as given:", ...x.assumes.map((s) => `  ${s}`));
 	}
 	out.push("", `Receipt ${r.receipt}`);
-	return out.map(clean).join("\n");
+	return out.map((s) => clean(s).replaceAll("##[", "# #[")).join("\n");
 }
 /** Text from a branch, made safe to put in a comment. */
 var md = (s) => clean(s).replaceAll(/[\\`*_{}[\]<>|#]/g, "\\$&").replaceAll("@", "@​");
 var code = (s) => `\`${clean(s).replaceAll("`", "′").replaceAll("|", "\\|")}\``;
 function reportMarkdown(r) {
 	const out = [`### ${md(headline(r))}`, ""];
-	if (r.of && !r.of.involved && r.verdict !== "CLEAR") out.push(`This change (${code(r.of.id)}) has no part in it, so it is not held up.`, "");
+	const own = ofLine(r);
+	if (own) out.push(md(own), "");
 	for (const b of r.result.broken.filter((y) => !y.follows)) {
 		out.push(`**${md(b.rule)}**${b.owner ? ` of ${md(b.owner)}` : ""}: ${code(b.worked)}`, "");
 		if (b.because) out.push(md(short(b.because, 300)), "");
@@ -22661,7 +22886,8 @@ function reportMarkdown(r) {
 		for (const p of r.repairs.repairs.slice(0, 5)) out.push(`- ${md(repairLine(p))}${p.teams.length ? `. Needs a yes from ${md(list(p.teams))}` : ""}`);
 		out.push("");
 	}
-	if (r.plan && r.plan.steps.some((s) => s.waitsFor || s.wait)) out.push("**Release them in this order**", "", "```", ...planLines(r.plan).slice(1).map(clean), "```", "");
+	if (r.plan && !r.plan.ok) out.push(...planLines(r.plan).map(md), "");
+	if (r.plan?.steps.some((s) => s.waitsFor || s.wait)) out.push("**Release them in this order**", "", "```", ...planLines(r.plan).slice(1).map(clean), "```", "");
 	for (const n of r.notes) out.push(`_${md(n)}_`, "");
 	out.push(`Receipt ${code(r.receipt)}`);
 	return out.join("\n");
@@ -22693,6 +22919,7 @@ var HELP = `contextcourt release <command>       changes that are each fine, hel
 
   Any of them:  --file path   --json   --markdown
   --of <branch>   only stop for a clash that this branch has a part in
+  --left-out <a>  a change that could not be fetched; with one, nothing is called clear
   Exit: 0 clear, 2 stop, 3 a person has to look, 4 not checked, 1 the command could not run
 `;
 var COMMANDS = [
@@ -22721,6 +22948,10 @@ async function releaseCommand(args, io) {
 			base: { type: "string" },
 			file: { type: "string" },
 			of: { type: "string" },
+			"left-out": {
+				type: "string",
+				multiple: true
+			},
 			out: { type: "string" },
 			json: { type: "boolean" },
 			markdown: { type: "boolean" }
@@ -22730,7 +22961,8 @@ async function releaseCommand(args, io) {
 	if (command === "draft") return draft(io, at, Boolean(o.json));
 	if (command === "replay") return again(io, at, Boolean(o.json));
 	if (command === "compose" && (!o.base || !at.length)) throw new Error("Name the base and the branches: release compose --base main one two three");
-	const a = await gather(io.cwd, o.base, at, o.file);
+	const a = await gather(io.cwd, o.base, at, o.file, o.of);
+	if (o["left-out"]) a.leftOut = o["left-out"].map((s) => s.slice(0, 120));
 	if (command === "inspect") return inspect(io, a, Boolean(o.json));
 	const got = await reportOn(a, o.of);
 	if (!got.ok) throw new Error(["The release file cannot be read:", ...got.problems.map((p) => `  ${p.at}: ${p.why}`)].join("\n"));
@@ -22739,7 +22971,7 @@ async function releaseCommand(args, io) {
 	if (command === "verify") {
 		const s = await seal(a.file);
 		if (!s.ok) throw new Error("The release file cannot be read.");
-		if (r.verdict !== r.result.verdict) throw new Error(`${reportWords(r)}\n\nNothing was sealed, because some values could not be read.`);
+		if (a.unread.length || a.leftOut?.length) throw new Error(`${reportWords(r)}\n\nNothing was sealed, because some values could not be read.`);
 		const text = JSON.stringify(s.sealed, null, 2);
 		if (o.out) {
 			const path = resolve(io.cwd, o.out);
@@ -22775,7 +23007,7 @@ async function releaseCommand(args, io) {
 	return code;
 }
 /** The release to look at: a file by itself, or put together from the repository. */
-async function gather(cwd, base, at, file) {
+async function gather(cwd, base, at, file, of) {
 	if (base === void 0) {
 		if (at.length > 1) throw new Error("Name one file, or say what to compare with: --base main");
 		const path = at[0] ?? file;
@@ -22807,46 +23039,104 @@ async function gather(cwd, base, at, file) {
 			id: "this-branch",
 			ref: "HEAD"
 		}],
-		...file ? { file } : {}
+		...file ? { file } : {},
+		...of ? { of } : {}
 	});
 }
-/** One rule to a line or a list item, the way such documents are written. */
+/** The sentences of a document, one to a line or a list item, with a line that carries on put back to the one before. */
+function sentencesIn(text) {
+	const out = [];
+	let fenced = false;
+	let open = false;
+	text.split(/\r?\n/).forEach((whole, i) => {
+		const raw = whole.replace(/^\s*(?:>\s?)+/, "");
+		if (/^\s*(?:```|~~~)/.test(raw)) {
+			fenced = !fenced;
+			open = false;
+			return;
+		}
+		if (fenced || !raw.trim() || /^\s*(?:#|<)/.test(raw)) {
+			open = false;
+			return;
+		}
+		if (/^\s*\|/.test(raw)) {
+			open = false;
+			if (/[a-z]/i.test(raw)) out.push({
+				line: i + 1,
+				text: raw.trim(),
+				table: true
+			});
+			return;
+		}
+		const item = /^\s*(?:[-*+]|\d+[.)])\s+/.test(raw);
+		const said = raw.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replaceAll(/\*\*|__|`/g, "").trim();
+		const last = out.at(-1);
+		if (open && !item && last && /^[a-z(]/.test(said)) last.text += ` ${said}`;
+		else if (/[a-z].*\s\S/i.test(said)) out.push({
+			line: i + 1,
+			text: said
+		});
+		else {
+			open = false;
+			return;
+		}
+		open = !/[.!?;:]$/.test(said);
+	});
+	return out;
+}
+/** The rules read in a document, as drafts. */
 function draft(io, at, json) {
 	if (at.length !== 1) throw new Error("Name one document: release draft policy.md");
 	const path = at[0];
 	const values = {};
 	const rules = [];
 	const ask = [];
-	let fenced = false;
-	readFileSync(resolve(io.cwd, path), "utf8").split(/\r?\n/).forEach((raw, i) => {
-		if (/^\s*(?:```|~~~)/.test(raw)) fenced = !fenced;
-		if (fenced || !/[a-z].*\s\S/i.test(raw) || /^\s*(?:#|\||```|~~~|<|>)/.test(raw)) return;
-		const text = raw.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replaceAll(/\*\*|__|`/g, "").trim();
+	const unused = /* @__PURE__ */ new Map();
+	const passed = [];
+	for (const { line, text, table } of sentencesIn(readFileSync(resolve(io.cwd, path), "utf8"))) {
+		if (table) {
+			passed.push({
+				line,
+				text
+			});
+			continue;
+		}
 		const r = readPolicy(text);
-		if (!r.ok) return void ask.push({
-			line: i + 1,
-			text,
-			ask: r.ask
-		});
-		const d = draftRule(`DRAFT-${rules.length + 1}`, r.policy, `${path}:${i + 1}`);
+		if (!r.ok) {
+			ask.push({
+				line,
+				text,
+				ask: r.ask
+			});
+			continue;
+		}
+		const d = draftRule(`DRAFT-${rules.length + 1}`, r.policy, `${path}:${line}`);
 		rules.push({
 			...d.rule,
 			because: text
 		});
 		Object.assign(values, d.values);
-	});
+		if (r.policy.unused.length) unused.set(d.rule.id, r.policy.unused);
+	}
 	if (json) io.say(JSON.stringify({
 		values,
 		rules,
-		ask
+		ask,
+		notRead: passed,
+		notUsed: Object.fromEntries(unused)
 	}, null, 2));
 	else {
 		io.say(rules.length ? `${many(rules.length, "draft")}. Each needs a person to agree to it. Until then it can ask for a look, and never stop a release.` : "No rule could be read here.");
-		for (const r of rules) io.say(`\n  ${r.source}  ${clean(r.because)}\n    ${r.rule}`);
+		for (const r of rules) {
+			const left = unused.get(r.id);
+			io.say(`\n  ${r.source}  ${clean(r.because)}\n    ${r.rule}${left ? `\n    Not used: ${left.map(clean).join(", ")}` : ""}`);
+		}
 		if (ask.length) io.say(`\nTo ask about, ${ask.length}:`);
 		for (const a of ask) io.say(`  ${path}:${a.line}  ${short(a.text, 80)}\n    ${clean(a.ask)}`);
+		if (passed.length) io.say(`\nIn a table, so not read, ${passed.length}:`);
+		for (const p of passed) io.say(`  ${path}:${p.line}  ${short(clean(p.text), 80)}`);
 	}
-	return ask.length ? EXIT$1.UNCHECKED : 0;
+	return ask.length || passed.length || !rules.length ? EXIT$1.UNCHECKED : 0;
 }
 async function again(io, at, json) {
 	if (at.length !== 1) throw new Error("Name one result: release replay result.json");
@@ -22893,7 +23183,7 @@ function inspect(io, a, json) {
 		if (a.unread.length) io.say("\nNot known:");
 		for (const u of a.unread) io.say(`  ${u.key}: ${u.why}`);
 	}
-	return rules.some((r) => r.now === "broken") ? EXIT$1.STOP : a.unread.length || o.release.unread.length || rules.some((r) => r.now === "not known") ? EXIT$1.UNCHECKED : 0;
+	return rules.some((r) => r.now === "broken") ? EXIT$1.STOP : a.unread.length || o.release.unread.length || !rules.length || rules.some((r) => r.now === "not known") ? EXIT$1.UNCHECKED : 0;
 }
 async function start$1(io, wanted = "contextcourt.release.json") {
 	const path = resolve(io.cwd, wanted);
