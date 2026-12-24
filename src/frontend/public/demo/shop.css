@@ -1,0 +1,79 @@
+body {
+  margin: 0;
+  background: #f7f8f9;
+  color: #292a2e;
+  font:
+    16px/1.5 'Inter Variable',
+    ui-sans-serif,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+section {
+  background: #fff;
+  border: 1px solid #dddee1;
+  border-radius: 16px;
+  padding: 4px 20px 16px;
+  margin: 16px 0;
+}
+h2 {
+  font-size: 18px;
+}
+a {
+  color: #1868db;
+}
+textarea,
+input {
+  box-sizing: border-box;
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #8c8f97;
+  border-radius: 8px;
+}
+textarea {
+  width: 100%;
+}
+input {
+  width: 120px;
+}
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 18px;
+  border: 1px solid #1868db;
+  border-radius: 999px;
+  background: #1868db;
+  color: #fff;
+  cursor: pointer;
+}
+button[value='no'] {
+  background: #fff;
+  color: #1868db;
+}
+dialog {
+  max-width: 480px;
+  border: 0;
+  border-radius: 16px;
+  padding: 8px 24px 24px;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+h2:focus {
+  outline: none;
+}
+#receipt {
+  color: #505258;
+  font-size: 14px;
+}

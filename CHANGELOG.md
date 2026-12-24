@@ -17,6 +17,9 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - **Other sites can ask**: a bridge that rules on a caller's plan under the caller's own rules, and keeps nothing.
 - **`court-gate.js`**: one file that holds another agentic site's irreversible actions to that site's rules.
 - The network can ask a partner site, Already Decided, after the visitor agrees.
+- **Your own rules**: paste up to 40 and rule by them instead of the sample record. The page names those it cannot read.
+- **A link to a ruling**: the browser that opens it works the ruling out again and compares receipts.
+- `demo/shop.html`: a made-up shop that holds its agent's orders to rules you can change.
 
 ### Changed
 

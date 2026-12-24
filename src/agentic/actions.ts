@@ -33,7 +33,7 @@ export interface ActionRegistryFacade {
 }
 
 const MAX_PLAN = 4000;
-const MAX_RULES = 40;
+export const MAX_RULES = 40;
 /** Each sentence of a plan is held against each sentence of the rules, on the page's own thread. */
 const MAX_PAIRS = 4000;
 const sentences = (s: string): number => s.split(/[.!?;\n]+/).filter((x) => x.trim()).length;

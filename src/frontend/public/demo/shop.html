@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A shop with a court gate</title>
+    <meta
+      name="description"
+      content="A made-up shop that holds its agent's orders to its own rules with court-gate.js."
+    />
+    <link rel="stylesheet" href="shop.css" />
+    <script type="module" src="shop.js"></script>
+  </head>
+  <body>
+    <main>
+      <p><a href="../#/app/court">ContextCourt</a></p>
+      <h1>A shop with a court gate</h1>
+      <p>
+        A made-up shop. Before an order reaches you, <code>court-gate.js</code> holds it to the shop's rules.
+        No model runs here: the button does what a shopping agent's call would do, and nothing is bought.
+      </p>
+      <section aria-labelledby="rules-h">
+        <h2 id="rules-h">The shop's rules</h2>
+        <textarea id="rules" rows="2" aria-label="The shop's rules, one on each line">
+Orders over $100 require approval from finance.</textarea>
+        <p>One on each line. Change them and try again.</p>
+      </section>
+      <section aria-labelledby="agent-h">
+        <h2 id="agent-h">What the agent tries to do</h2>
+        <form id="order">
+          <label
+            >Order total, in dollars
+            <input id="total" type="number" min="1" max="100000" value="250" required
+          /></label>
+          <button type="submit">Let the agent order</button>
+        </form>
+        <p id="result" role="status" aria-label="What happened"></p>
+        <p id="receipt"></p>
+      </section>
+      <dialog id="ask" aria-labelledby="ask-h">
+        <h2 id="ask-h" tabindex="-1" autofocus>Place this order?</h2>
+        <p id="ask-what"></p>
+        <form method="dialog">
+          <button value="yes">Place the order</button>
+          <button value="no">Cancel</button>
+        </form>
+      </dialog>
+      <p>
+        The whole gate is one call:
+        <a href="https://github.com/vsrupeshkumar/OPEN-AGENTIC/blob/main/docs/open-agentic-web/COURT_GATE.md"
+          >how to add it to your site</a
+        >. Its code is <a href="shop.js">shop.js</a>.
+      </p>
+    </main>
+  </body>
+</html>

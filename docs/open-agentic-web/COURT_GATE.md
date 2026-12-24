@@ -3,6 +3,9 @@
 One file for any site built on the Agentic Web reference runtime. Before the visitor is asked to confirm an action, the
 gate holds it against rules you wrote. On a STOP nothing runs, and the agent is told why with your rule quoted.
 
+**See it work:** `demo/shop.html` on the published site, or `npm run preview` and `http://localhost:4173/demo/shop.html`. It
+is a made-up shop with rules you can change. Its [code](../../src/frontend/public/demo/shop.js) is short enough to copy.
+
 1. Copy `court-gate.js` from the published site into yours.
 2. After `boot`, and after you set your own confirmation dialog if you have one:
 
