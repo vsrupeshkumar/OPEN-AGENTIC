@@ -17,9 +17,9 @@ import {
   type DecisionOnRecord,
 } from '../meko/record';
 import { changedIds, retryCase, type PastRuling } from '../meko/retry';
-import { MAX_DECISION } from './actions';
+import { MAX_DECISION, MAX_RULES } from './actions';
 import { SAMPLE } from './sample';
-import { messageSaying, readable, ruleOnPlan, type Hearing, type Ruling } from './court';
+import { asRecord, messageSaying, readable, ruleOnPlan, type Hearing, type Ruling } from './court';
 
 /** The rulings that court made on it, kept so that a change shows which of them no longer hold. */
 const RECORDED = sampleRun.decisions as unknown as ReadonlyArray<{
@@ -40,8 +40,14 @@ export type Change =
   | { kind: 'replace'; id: string; text: string }
   | { kind: 'withdraw'; id: string };
 
-interface Entered {
-  change: Change;
+/** The visitor's own rules in place of the sample record. Only the page offers this; no agent can. */
+interface Own {
+  kind: 'own';
+  rules: string[];
+}
+
+export interface Entered {
+  change: Change | Own;
   at: string;
 }
 
@@ -51,6 +57,8 @@ export interface Filed {
   plan: string;
   plainPlan: string | null;
   ruling: Ruling;
+  /** What had been put on the record when it was made, so that the ruling can be worked out again. */
+  on: Entered[];
   /** What the same plan comes to since the record changed, when that differs. */
   since: { verdict: PlanVerdict; because: string[] } | null;
 }
@@ -73,10 +81,17 @@ export interface CourtState {
 
 export type Refusal = { ok: false; reason: string; field?: 'text' | 'id' };
 
-const isChange = (x: unknown): x is Change => {
+const isRule = (x: unknown): boolean =>
+  typeof x === 'string' && x.trim() !== '' && x.length <= MAX_DECISION * 2;
+
+const isChange = (x: unknown): x is Change | Own => {
   if (typeof x !== 'object' || x === null) return false;
   const c = x as Record<string, unknown>;
-  const text = typeof c.text === 'string' && c.text.trim() !== '' && c.text.length <= MAX_DECISION * 2;
+  if (c.kind === 'own')
+    return (
+      Array.isArray(c.rules) && c.rules.length > 0 && c.rules.length <= MAX_RULES && c.rules.every(isRule)
+    );
+  const text = isRule(c.text);
   const id = typeof c.id === 'string';
   return c.kind === 'add' ? text : c.kind === 'replace' ? text && id : c.kind === 'withdraw' && id;
 };
@@ -189,6 +204,7 @@ export class CourtSession {
       plan: ruling.own.text,
       plainPlan: ruling.restated?.text ?? null,
       ruling,
+      on: this.state.changes,
       since: null,
     };
     // A ruling under someone's own rules is not one this record can change later.
@@ -212,7 +228,8 @@ export class CourtSession {
     };
   }
 
-  private changed(change: Change, at: Date): DecisionOnRecord[] {
+  private changed(change: Change | Own, at: Date): DecisionOnRecord[] {
+    if (change.kind === 'own') return asRecord(change.rules.map((text) => ({ text })));
     return amendRecord(this.state.record, this.amendment(change), at);
   }
 
@@ -286,7 +303,8 @@ export class CourtSession {
     // A recorded ruling is compared with what it comes to today, not with what it
     // was before this visit's earlier changes.
     const earlier = changedIds(SAMPLE, this.state.record);
-    for (const d of RECORDED) {
+    // Those rulings were made on the sample record, so they say nothing of the visitor's own rules.
+    for (const d of this.isOwn() ? [] : RECORDED) {
       const past: PastRuling = {
         author: d.author,
         plan: d.planText,
@@ -344,6 +362,31 @@ export class CourtSession {
     });
     this.save(changes);
     return { ok: true, id, flips };
+  }
+
+  /** Whether the visitor's own rules have replaced the sample record. */
+  isOwn(): boolean {
+    return this.state.changes[0]?.change.kind === 'own';
+  }
+
+  /** Rule by the visitor's own rules instead of the sample record. Returns the ones that cannot stop a plan. */
+  async bringOwn(lines: readonly string[]): Promise<{ ok: true; count: number; unread: string[] } | Refusal> {
+    const rules = [...new Set(lines.map((l) => l.trim()).filter(Boolean))];
+    const no = (reason: string): Refusal => ({ ok: false, field: 'text', reason });
+    if (!rules.length) return no('Write at least one rule first, each on its own line.');
+    if (rules.length > MAX_RULES) return no(`Bring ${MAX_RULES} rules at most. These are ${rules.length}.`);
+    const long = rules.find((r) => r.length > MAX_DECISION);
+    if (long)
+      return no(`Keep each rule under ${MAX_DECISION} characters. “${long.slice(0, 40)}…” is longer.`);
+    const orders = rules.find((r) => readsLikeOrders(r));
+    if (orders) return no(`“${orders.slice(0, 80)}” reads like orders to an agent, not like a rule.`);
+    const entry: Entered = { change: { kind: 'own', rules }, at: this.clock().toISOString() };
+    const record = this.changed(entry.change, new Date(entry.at));
+    const unread: string[] = [];
+    for (const d of record) if (!(await readable(d))) unread.push(d.text);
+    this.set({ record, rulings: [], changes: [entry] });
+    this.save([entry]);
+    return { ok: true, count: record.length, unread };
   }
 
   /** Back to the sample record. Only the page offers this; no agent can. */

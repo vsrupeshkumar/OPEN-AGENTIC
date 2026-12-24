@@ -107,3 +107,53 @@ test('an agent asks for a ruling, and only the visitor’s own words stop a plan
   expect(asked[0]).toContain('REVIEW');
   await expect.poll(() => asked[1] ?? '').toContain('STOP');
 });
+
+test('a visitor’s own rules stop a plan, and the ruling checks out in someone else’s browser', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/#/app/court');
+  await page.getByText('Use your own rules instead').click();
+  await page
+    .getByRole('textbox', { name: 'Your own rules' })
+    .fill('# Rules\n- The refund limit is $500.\n2. All pull requests must be reviewed by two people.');
+  await page.getByRole('button', { name: 'Rule by these' }).click();
+  const changed = page.getByRole('status', { name: 'What changed' });
+  await expect(changed).toContainText('2 of your rules');
+  await expect(changed).toContainText('cannot read these');
+  await page.getByRole('textbox', { name: 'The plan' }).fill('The refund limit is $800.');
+  await page.getByRole('button', { name: 'Rule on it', exact: true }).click();
+  const ruling = page.getByRole('status', { name: 'Latest ruling' });
+  await expect(ruling).toContainText('RULE-1');
+  // With no clipboard the page shows the link instead.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await ruling.getByRole('button', { name: 'Copy a link to this ruling' }).click();
+  const link = await page.getByRole('textbox', { name: 'Link to this ruling' }).inputValue();
+
+  const other = await browser.newPage();
+  await other.goto(link);
+  const sent = other.getByRole('region', { name: 'A ruling someone sent you' });
+  await expect(sent).toContainText('same receipt');
+  await expect(sent).toContainText('RULE-1');
+  await expect(other).toHaveURL(/#\/app\/court$/);
+  await expect(other.getByText('decisions of a made-up payments team')).toBeVisible();
+  await sent.getByRole('button', { name: 'Close it' }).click();
+  await expect(sent).toHaveCount(0);
+  await other.close();
+});
+
+test('the gate refuses an agent’s order on another page, and lets the site ask about a small one', async ({
+  page,
+}) => {
+  await page.goto('/demo/shop.html');
+  const said = page.getByRole('status', { name: 'What happened' });
+  await page.getByRole('button', { name: 'Let the agent order' }).click();
+  await expect(said).toContainText('Refused before you were asked');
+  await page.getByRole('spinbutton').fill('50');
+  await page.getByRole('button', { name: 'Let the agent order' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Place the order' }).click();
+  await expect(said).toContainText('$50');
+  await page.getByRole('button', { name: 'Let the agent order' }).click();
+  await page.keyboard.press('Escape');
+  await expect(said).toContainText('You said no');
+});

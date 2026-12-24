@@ -42,7 +42,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       - name: Smoke test the build
-        run: npm run e2e -- --trace off e2e/gate.spec.ts e2e/verify.spec.ts
+        run: npm run e2e -- --trace off e2e/gate.spec.ts e2e/verify.spec.ts e2e/court.spec.ts
       - uses: actions/upload-pages-artifact@v4
         with:
           path: src/frontend/dist

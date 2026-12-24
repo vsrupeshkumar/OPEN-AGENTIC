@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { takeSharedRuling } from './court/shared';
 import './styles.css';
 import './glass.css';
 import './motion.css';
@@ -23,6 +24,9 @@ async function boot() {
   const back = new URLSearchParams(location.search);
   if (back.has('state') && (back.has('code') || back.has('error')) && !location.hash)
     location.hash = '#/app/court';
+  // The router tidies the address, so a ruling sent in it is picked up first.
+  takeSharedRuling();
+  window.addEventListener('hashchange', takeSharedRuling);
   const container = document.getElementById('root');
   if (container) createRoot(container).render(<App />);
 }

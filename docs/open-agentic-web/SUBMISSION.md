@@ -19,6 +19,10 @@ cannot show its working.
   never called a pass.
 - **Offers a way through.** When it stops a plan, it puts the decision's own words in, checks the result, and shows that.
 - **Shows what a change would turn.** Withdraw or replace a decision and it names the past rulings that no longer hold.
+- **Rules by your own rules.** Paste up to 40, one per line. The page names any it cannot read, so none protects you only in
+  appearance.
+- **Sends a ruling that checks itself.** A link carries the plan and the rules. The browser that opens it works the ruling out
+  again and says whether it comes to the same receipt.
 - **Answers other sites.** Another site's agent can send a plan and _its own_ rules, and get a ruling back.
 
 ## What is different: agents read, code rules
@@ -48,7 +52,7 @@ the sentence that conflicts. All 16 combinations are [tested](../../tests/unit/a
 
 [`court-gate.js`](../../src/agentic/gate.ts) is one file, served beside the page. Any site on the reference runtime can copy
 it and hold its irreversible actions to its own rules before the visitor is asked. It uses no model and no server, and it
-can only refuse: it never confirms. [How to use it](COURT_GATE.md).
+can only refuse: it never confirms. [How to use it](COURT_GATE.md), and a made-up shop that uses it at `demo/shop.html`.
 
 ## What was updated during the submission period
 

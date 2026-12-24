@@ -11,7 +11,7 @@ Agents read and restate. Code rules, and quotes both sides.
 
 </div>
 
-![Ask the court: the chat with the agents that work for you](docs/open-agentic-web/court.png)
+![A plan is stopped: both sides quoted, and a way through that was already checked](docs/open-agentic-web/court.png)
 
 Entered in the **Open Agentic Web Challenge** · [Submission](docs/open-agentic-web/SUBMISSION.md) ·
 [A gate for your own site](docs/open-agentic-web/COURT_GATE.md)
@@ -27,6 +27,7 @@ npm ci && npm run preview     # then open http://localhost:4173/#/app/court
 - **No agent can decide a verdict.** STOP and CLEAR rest only on words you typed. An agent's rewording can at most ask for
   a person.
 - **Nothing on the record changes until you confirm it**, in a dialog that names the past rulings it would turn.
+- **Rule by your own rules**, pasted one per line, and send a ruling as a link that the other browser works out again.
 - **Other sites can ask too.** Their agent sends a plan and their own rules, and gets a ruling and a receipt.
 
 The network is [`context_court.hocon`](src/frontend/public/context_court.hocon). After editing it, rebuild the published files
@@ -77,7 +78,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1201 / 1201** unit tests            | and 42 browser tests                                         |
+| **1206 / 1206** unit tests            | and 44 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -700,14 +701,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1201 / 1201** (108 files) · coverage thresholds in CI                                                     |
-| Browser               | 42 Playwright tests in CI, 0 page errors                                                                    |
+| Unit tests            | **1206 / 1206** (108 files) · coverage thresholds in CI                                                     |
+| Browser               | 44 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1201 / 1201 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1206 / 1206 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>

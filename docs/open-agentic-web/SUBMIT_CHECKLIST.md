@@ -17,4 +17,4 @@
 | 0:40 | Type something loose, such as `Can it just pay the merchant today?`                      | An agent rewords it, so the court asks a person           |
 | 1:00 | Ask: `Withdraw DEC-101.`                                                                 | The dialog names the past rulings that turn. Press Escape |
 | 1:20 | Ask about a GitHub proposal, and show the consent card for Already Decided               | Sites ask each other, after you agree                     |
-| 1:40 | `court-gate.js` in the docs                                                              | Any site can hold its own agent to its own rules          |
+| 1:40 | `demo/shop.html`: a $250 order is refused, a $50 one asks you                            | Any site can hold its own agent to its own rules          |
