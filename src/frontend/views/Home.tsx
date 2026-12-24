@@ -246,7 +246,7 @@ export function Home(props: {
             </div>
             <div className="tag-foot">fewest changes named · receipt replays</div>
           </div>
-          <FieldAnnotations items={heroAnnotations(live)} />
+          <FieldAnnotations items={heroAnnotations()} />
           <div className="glass-tag tag-sources">
             <div className="tag-head">
               <span>Weighed</span>

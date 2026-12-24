@@ -206,13 +206,13 @@ export interface Annotation {
   value: string;
 }
 
-/** The four floating labels over the hero field, one per stage of the loop. */
-export function heroAnnotations(s: LiveStats): Annotation[] {
+/** The four floating labels over the hero field, one per step of a release check. */
+export function heroAnnotations(): Annotation[] {
   return [
-    { label: 'Weigh 01: decision vs plan', value: '2 sources' },
-    { label: 'Verify 02: downgrade-only', value: `FPR ${f3(s.fpr)}` },
-    { label: 'Probe 03: unseen pairs', value: `F1 ${f3(s.probeF1)}` },
-    { label: 'Approve 04: second person', value: `${n0(s.pending)} pending` },
+    { label: 'Ask 01: every team’s site', value: 'own rules' },
+    { label: 'Check 02: all changes together', value: 'no model' },
+    { label: 'Mend 03: each repair', value: 'checked again' },
+    { label: 'Decide 04: what is released', value: 'a person' },
   ];
 }
 
