@@ -1,0 +1,76 @@
+{
+  "brand": "Message Infrastructure",
+  "networks": [
+    {
+      "name": "team_messages",
+      "front_man": "messages_desk",
+      "hocon": "./team_messages.network.json",
+      "description": "Ask Message Infrastructure what it shares about the messages service, and whether it could live with a change.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What does your agent want to change?",
+        "Could you live with a longest queue delay of 20 seconds?",
+        "What do you share with other teams, and what do you keep?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "It answers other sites and asks none."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "team_messages",
+    "front_man": "messages_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1868db"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "team_messages",
+        "front_man": "messages_desk",
+        "aliases": [
+          "team_messages",
+          "messages_desk"
+        ],
+        "url": "team_messages"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "describe_release_part",
+      "read_release_part",
+      "consider_change"
+    ]
+  }
+}

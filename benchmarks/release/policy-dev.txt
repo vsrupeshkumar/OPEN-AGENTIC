@@ -1,0 +1,86 @@
+# The sentences the compiler was written against. kind | sentence | expected, or "ask" when a careful reader would ask first.
+# expected: subject ; limit ; demand[:who] ; when ; unless ; join ; from ; until   ("-" is none)
+paraphrase | Payments above $5,000 require finance approval. | payment ; > 5000 USD ; approval:finance ; 0 ; 0 ; - ; - ; -
+paraphrase | Finance must sign off on any refund over €250. | refund ; > 250 EUR ; approval:finance ; 0 ; 0 ; - ; - ; -
+paraphrase | Any purchase order of £10,000 or more needs sign-off from the CFO. | purchase order ; >= 10000 GBP ; approval:cfo ; 0 ; 0 ; - ; - ; -
+paraphrase | A schema change has to be approved by the data platform team. | schema change ; - ; approval:data platform team ; 0 ; 0 ; - ; - ; -
+paraphrase | No vendor contract may be signed without legal approval. | vendor contract ; - ; approval:legal ; 0 ; 0 ; - ; - ; -
+paraphrase | Security approval is required for firewall changes. | firewall change ; - ; approval:security ; 0 ; 0 ; - ; - ; -
+paraphrase | If a discount exceeds 20%, it needs approval from a sales director. | discount ; > 20 % ; approval:sales director ; 0 ; 0 ; - ; - ; -
+paraphrase | Get approval from the release manager before any hotfix. | hotfix ; - ; approval:release manager ; 0 ; 0 ; - ; - ; -
+paraphrase | Every production deploy must have a rollback plan. | production deploy ; - ; required ; 0 ; 0 ; - ; - ; -
+paraphrase | Expense claims larger than 300 USD go to the department head for approval. | expense claim ; > 300 USD ; approval:department head ; 0 ; 0 ; - ; - ; -
+paraphrase | It is mandatory for all laptops to use full disk encryption. | laptop ; - ; required ; 0 ; 0 ; - ; - ; -
+paraphrase | The approval of the DPO is needed for every new data export. | new data export ; - ; approval:dpo ; 0 ; 0 ; - ; - ; -
+negation | Refunds under $50 do not need approval. | refund ; < 50 USD ; none ; 0 ; 0 ; - ; - ; -
+negation | API keys must never be committed to a repository. | api key ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | Do not store card numbers in application logs. | card number ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | Shared accounts are not allowed. | shared account ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | No personal data may leave the EU region. | personal data ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | Travel bookings below $400 no longer require manager approval. | travel booking ; < 400 USD ; none ; 0 ; 0 ; - ; - ; -
+negation | Test environments cannot use production credentials. | test environment ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | It is forbidden to merge unreviewed pull requests. | unreviewed pull request ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | Documentation changes can be merged without approval. | documentation change ; - ; none ; 0 ; 0 ; - ; - ; -
+negation | Engineers must not disable audit logging. | engineer ; - ; forbidden ; 0 ; 0 ; - ; - ; -
+negation | No approval is needed for dependency patches. | dependency patch ; - ; none ; 0 ; 0 ; - ; - ; -
+negation | Internal tools are exempt from security review. | internal tool ; - ; none ; 0 ; 0 ; - ; - ; -
+exception | Payments above $5,000 require finance approval unless the vendor is on the approved list. | payment ; > 5000 USD ; approval:finance ; 0 ; 1 ; - ; - ; -
+exception | Unless an incident is open, deployments on Friday are forbidden. | deployment ; - ; forbidden ; 1 ; 1 ; - ; - ; -
+exception | All pull requests need two approvals, except documentation fixes. | pull request ; >= 2 count ; bound ; 0 ; 1 ; - ; - ; -
+exception | Customer data must not be exported except when the customer has asked for it in writing. | customer data ; - ; forbidden ; 0 ; 1 ; - ; - ; -
+exception | Refunds over $200 need manager approval unless the order was never shipped or the item arrived damaged. | refund ; > 200 USD ; approval:manager ; 0 ; 2 ; or ; - ; -
+exception | With the exception of read-only roles, database access requires approval from the platform team. | database access ; - ; approval:platform team ; 0 ; 1 ; - ; - ; -
+exception | Every change must be reviewed by a second engineer. This does not apply to automated version bumps. | change ; - ; approval:second engineer ; 0 ; 1 ; - ; - ; -
+exception | Contracts over $20,000 require legal approval unless the template is unmodified and the counterparty is a current customer. | contract ; > 20000 USD ; approval:legal ; 0 ; 2 ; and ; - ; -
+exception | Public endpoints must require authentication, other than the health check. | public endpoint ; - ; required ; 0 ; 1 ; - ; - ; -
+exception | Backups must not be deleted unless a newer backup has been verified. | backup ; - ; forbidden ; 0 ; 1 ; - ; - ; -
+multiple | If the customer is new and the order ships abroad, the order must be reviewed by the fraud team. | order ; - ; approval:fraud team ; 2 ; 0 ; and ; - ; -
+multiple | Payments above $1,000 need finance approval when the vendor is new. | payment ; > 1000 USD ; approval:finance ; 1 ; 0 ; - ; - ; -
+multiple | A release must be signed by two maintainers if it changes the public API or drops a supported platform. | release ; >= 2 count ; bound ; 2 ; 0 ; or ; - ; -
+multiple | When the error budget is spent, feature deployments are forbidden unless the change fixes the incident. | feature deployment ; - ; forbidden ; 1 ; 1 ; - ; - ; -
+multiple | Wire transfers over $10,000 require treasury approval if the beneficiary is new and the request came by email. | wire transfer ; > 10000 USD ; approval:treasury ; 2 ; 0 ; and ; - ; -
+multiple | Where the data includes health records and the processor is outside the EU, a transfer needs approval from the privacy office. | transfer ; - ; approval:privacy office ; 2 ; 0 ; and ; - ; -
+multiple | Migrations may not run while the nightly batch is active. | migration ; - ; forbidden ; 1 ; 0 ; - ; - ; -
+multiple | If a pull request touches billing code, it must be approved by the payments team. | pull request ; - ; approval:payments team ; 1 ; 0 ; - ; - ; -
+multiple | Sessions must be encrypted when the client is on a public network. | session ; - ; required ; 1 ; 0 ; - ; - ; -
+ambiguous | Large payments need approval. | ask
+ambiguous | Backups should usually be kept for a while. | ask
+ambiguous | Significant changes must be reviewed by someone senior. | ask
+ambiguous | Deployments need approval from finance or legal and security. | ask
+ambiguous | Refunds should be handled quickly. | ask
+ambiguous | Logs are kept for a reasonable time. | ask
+ambiguous | Requests around $500 may need a second look. | ask
+ambiguous | It must be approved first. | ask
+ambiguous | We should probably require approval for new vendors. | ask
+ambiguous | Payments need approval from the appropriate person. | ask
+ambiguous | Payments between $1,000 and $5,000 require approval from someone in finance if possible. | ask
+temporal | From 1 March 2027, payments above $5,000 require finance approval. | payment ; > 5000 USD ; approval:finance ; 0 ; 0 ; - ; 2027-03-01 ; -
+temporal | Deployments are forbidden until 5 January 2027. | deployment ; - ; forbidden ; 0 ; 0 ; - ; - ; 2027-01-05
+temporal | Effective 2027-02-15, access tokens must not live longer than 12 hours. | access token ; <= 43200000 ms ; bound ; 0 ; 0 ; - ; 2027-02-15 ; -
+temporal | Between 20 December 2026 and 4 January 2027, production deploys are not allowed. | production deploy ; - ; forbidden ; 0 ; 0 ; - ; 2026-12-20 ; 2027-01-04
+temporal | Starting April 1, 2027, vendors must provide a security report. | vendor ; - ; required ; 0 ; 0 ; - ; 2027-04-01 ; -
+temporal | Remote access requires approval from IT through 30 June 2027. | remote access ; - ; approval:it ; 0 ; 0 ; - ; - ; 2027-06-30
+temporal | As of January 10, 2027, refunds over $100 need manager approval. | refund ; > 100 USD ; approval:manager ; 0 ; 0 ; - ; 2027-01-10 ; -
+temporal | The old API must stay available until 31 March 2027. | old api ; - ; required ; 0 ; 0 ; - ; - ; 2027-03-31
+units | Session timeouts must not exceed 30 minutes. | session timeout ; <= 1800000 ms ; bound ; 0 ; 0 ; - ; - ; -
+units | Uploads are limited to 25 MB. | upload ; <= 25000000 bytes ; bound ; 0 ; 0 ; - ; - ; -
+units | Audit logs must be kept for at least 365 days. | audit log ; >= 31536000000 ms ; bound ; 0 ; 0 ; - ; - ; -
+units | Keep container memory under 512 MiB. | container memory ; < 536870912 bytes ; bound ; 0 ; 0 ; - ; - ; -
+units | The maximum retry window is 90 seconds. | retry window ; <= 90000 ms ; bound ; 0 ; 0 ; - ; - ; -
+units | A request may take no more than 250 ms. | request ; <= 250 ms ; bound ; 0 ; 0 ; - ; - ; -
+units | Error rates have to stay below 0.5%. | error rate ; < 0.5 % ; bound ; 0 ; 0 ; - ; - ; -
+units | Passwords must be at least twelve characters long. | password ; >= 12 count ; bound ; 0 ; 0 ; - ; - ; -
+units | Response times may never exceed two seconds. | response time ; <= 2000 ms ; bound ; 0 ; 0 ; - ; - ; -
+units | A batch can contain up to 1,000 messages. | batch ; <= 1000 count ; bound ; 0 ; 0 ; - ; - ; -
+units | Discounts are capped at 15 percent. | discount ; <= 15 % ; bound ; 0 ; 0 ; - ; - ; -
+units | Budgets above 1.5 million dollars need board approval. | budget ; > 1500000 USD ; approval:board ; 0 ; 0 ; - ; - ; -
+units | Cache entries expire within 5 minutes at most. | cache entry ; <= 300000 ms ; bound ; 0 ; 0 ; - ; - ; -
+unrelated | The finance team moved to the third floor last week. | ask
+unrelated | We refunded 40 customers in March. | ask
+unrelated | Who approves payments above $5,000? | ask
+unrelated | I think the approval process is too slow. | ask
+unrelated | The payment service was rewritten in Go. | ask
+unrelated | Thanks to everyone who helped with the migration. | ask
+unrelated | Last quarter, payments above $5,000 required finance approval. | ask
+unrelated | Our approval tool has a new dashboard. | ask
+unrelated | The outage lasted 45 minutes. | ask

@@ -1,0 +1,101 @@
+{
+  "what": "Made-up releases of 2 to 5 changes, judged by reference.ts: whole-number arithmetic, every group and every order tried. rightStop: the whole release breaks a rule and was stopped. \"alone\" and \"pairs\" are what checking each change, or every two changes, against the same rules says about the whole.",
+  "seeds": "100001 to 106000",
+  "machine": {
+    "node": "v22.24.0",
+    "platform": "linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGB": 17
+  },
+  "wholeRelease": {
+    "engine": {
+      "rightStop": 1131,
+      "falseStop": 0,
+      "rightClear": 4869,
+      "falseClear": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "eachChangeAlone": {
+      "rightStop": 933,
+      "falseStop": 427,
+      "rightClear": 4442,
+      "falseClear": 198,
+      "precision": 0.6860294117647059,
+      "recall": 0.8249336870026526
+    },
+    "everyTwo": {
+      "rightStop": 1123,
+      "falseStop": 455,
+      "rightClear": 4414,
+      "falseClear": 8,
+      "precision": 0.711660329531052,
+      "recall": 0.9929266136162688
+    }
+  },
+  "stoppedByFewestChangesInTheConflict": {
+    "1": {
+      "releases": 918,
+      "engine": 918,
+      "alone": 918,
+      "pairs": 918
+    },
+    "2": {
+      "releases": 204,
+      "engine": 204,
+      "alone": 14,
+      "pairs": 204
+    },
+    "3": {
+      "releases": 8,
+      "engine": 8,
+      "alone": 1,
+      "pairs": 1
+    },
+    "4": {
+      "releases": 1,
+      "engine": 1,
+      "alone": 0,
+      "pairs": 0
+    }
+  },
+  "smallestGroupsSameAsTryingAll": {
+    "rules": 1222,
+    "same": 1222
+  },
+  "repair": {
+    "releases": 1131,
+    "mended": 1131,
+    "offered": 3653,
+    "offeredHold": 3653,
+    "singleExists": 998,
+    "singleFound": 998,
+    "singleLeast": 998
+  },
+  "order": {
+    "releases": 4869,
+    "possible": 4857,
+    "found": 4857,
+    "foundHolds": 4857,
+    "saidNoneWrongly": 0,
+    "naiveBreaks": 244
+  },
+  "verdicts": {
+    "CLEAR": 4649,
+    "STOP": 1131,
+    "UNCHECKED": 220
+  },
+  "unchecked": {
+    "releases": 220,
+    "noRuleReadsAChange": 220
+  },
+  "oneValueNotKnown": {
+    "releases": 2341,
+    "unchecked": 1815,
+    "clear": 406,
+    "clearWhateverItIs": 406,
+    "stop": 120,
+    "stopWhateverItIs": 120
+  }
+}

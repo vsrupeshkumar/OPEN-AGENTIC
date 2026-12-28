@@ -13,42 +13,18 @@ import {
   type OwnRule,
   type Ruling,
 } from './court';
+import { object, text, type Json } from './define';
 import type { DecisionOnRecord } from '../meko/record';
 
+export { object, text, type ActionDefinition, type ActionRegistryFacade, type Json } from './define';
+
 export const MAX_DECISION = 500;
-
-export type Json = Record<string, unknown>;
-
-export interface ActionDefinition {
-  name: string;
-  description: string;
-  effect: 'read' | 'write' | 'irreversible';
-  inputSchema: Json;
-  availability?: 'bridge';
-  callerOrigins?: string[];
-  execute: (args: never) => unknown;
-}
-export interface ActionRegistryFacade {
-  register(definition: ActionDefinition): unknown;
-}
 
 const MAX_PLAN = 4000;
 export const MAX_RULES = 40;
 /** Each sentence of a plan is held against each sentence of the rules, on the page's own thread. */
 const MAX_PAIRS = 4000;
 const sentences = (s: string): number => s.split(/[.!?;\n]+/).filter((x) => x.trim()).length;
-
-export const object = (properties: Json, required: string[] = []): Json => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  ...(required.length ? { required } : {}),
-});
-export const text = (description: string, maxLength: number): Json => ({
-  type: 'string',
-  maxLength,
-  description,
-});
 
 const line = (d: DecisionOnRecord) => ({
   id: d.id,

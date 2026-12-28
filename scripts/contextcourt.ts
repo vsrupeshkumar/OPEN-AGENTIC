@@ -6,6 +6,7 @@
  *   scan [dir] [--all] [--json] [--limit n] [--html file]    the rules in AGENTS.md and the like, and which past changes broke them
  *   guard [dir] --base <ref> [--markdown] [--github]    check this branch against the rules at the base; exit 2 on a break
  *   init [dir]                  add the hook and the workflow to a repository; never writes over anything
+ *   release <command>           changes that are each fine, held against every rule together: release help
  *   hook                        Claude Code PreToolUse hook (event on stdin): stops an edit or a command that breaks a rule
  *
  * On a shared record. Needs MEKO_MCP_URL and MEKO_TOKEN; the datapack is MEKO_DATAPACK, or contextcourt-decisions.
@@ -39,6 +40,7 @@ import { checkPullRequest } from '../src/meko/pullRequest';
 import { resumeChecks, unfinished } from '../src/meko/resume';
 import { changeRecord } from '../src/meko/retrial';
 import { whyCase } from '../src/meko/why';
+import { releaseCommand } from '../src/release-cli/command';
 import { ACTS, actReply } from '../src/scan/act';
 import { init } from '../src/scan/init';
 import { REPORT_MARK, reportHtml } from '../src/scan/report';
@@ -159,6 +161,12 @@ async function recordRules(dir: string): Promise<number> {
 async function main(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'scan' || command === 'guard' || command === 'init') return onRepo(command, args);
+  if (command === 'release')
+    return releaseCommand(args, {
+      cwd: process.cwd(),
+      say,
+      warn: (s) => void process.stderr.write(`${s}\n`),
+    });
   let event: unknown;
   if (command === 'hook') {
     try {
@@ -322,6 +330,8 @@ async function main(): Promise<number> {
           '  contextcourt scan [dir]                 which of your written rules past changes broke\n' +
           '  contextcourt guard [dir] --base <ref>   check this branch against them; exit 2 on a break\n' +
           '  contextcourt init [dir]                 hold Claude Code and pull requests to them from now on\n' +
+          '  contextcourt release compose --base <ref> <branches>   check several branches together\n' +
+          '  contextcourt release help               the rest of the release commands\n' +
           'On a shared record in Meko: record, check, pr, why, resume, audit, preview, change, recall, hook, mcp.\n',
       );
       return command === undefined || command === 'help' || command === '--help' ? 0 : 1;

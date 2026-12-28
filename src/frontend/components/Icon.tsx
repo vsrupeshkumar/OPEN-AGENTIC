@@ -114,6 +114,7 @@ export function Icon({
 export const VIEW_ICON: Record<string, IconName> = {
   home: 'home',
   court: 'courtroom',
+  release: 'release',
   pulls: 'cross-issue',
   incident: 'contradiction',
   study: 'review',

@@ -114,7 +114,7 @@ describe('live field: ticker and annotations never invent numbers', () => {
     expect(items).toContain('F1 …');
     expect(items).toContain('Open cases …');
     expect(items).not.toMatch(/\d\.\d{3}/);
-    for (const a of heroAnnotations({})) expect(a.value).not.toMatch(/\d\.\d{3}/);
+    for (const a of heroAnnotations()) expect(a.value).not.toMatch(/\d\.\d{3}/);
   });
 
   it('shows exactly the measured values once known', () => {
@@ -134,11 +134,11 @@ describe('live field: ticker and annotations never invent numbers', () => {
     expect(items).toContain('Unseen probe F1 0.909');
     expect(items).toContain('Labeled scenarios 260');
     expect(items).toContain('Awaiting review 1');
-    expect(heroAnnotations(s).map((a) => a.value)).toEqual([
-      '2 sources',
-      'FPR 0.000',
-      'F1 0.909',
-      '1 pending',
+    expect(heroAnnotations().map((a) => a.value)).toEqual([
+      'own rules',
+      'no model',
+      'checked again',
+      'a person',
     ]);
   });
 

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "team_checkout",
+      "front_man": "checkout_desk",
+      "aliases": [
+        "team_checkout",
+        "checkout_desk"
+      ],
+      "url": "team_checkout"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

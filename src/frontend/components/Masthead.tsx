@@ -74,10 +74,10 @@ export function Masthead(props: {
         <button
           className="brand"
           onClick={() => props.onSelect(props.items[0]!.id)}
-          aria-label="ContextCourt home"
+          aria-label="ContextCourt ask before you act, home"
         >
           <BrandMark />
-          <span className="brand-name">ContextCourt</span>
+          <span className="brand-name">ContextCourt</span>{' '}
           <span className="brand-tag">ask before you act</span>
         </button>
 

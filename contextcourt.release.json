@@ -1,0 +1,22 @@
+{
+  "contextcourt": "release/1",
+  "name": "The Node versions of this repository",
+  "values": {
+    "develop.node": { "read": ".nvmrc", "match": "^v?(\\d+\\.\\d+\\.\\d+)$" },
+    "package.least_node": { "read": "package.json", "match": "\"node\": \">=(\\d+\\.\\d+\\.\\d+)\"" },
+    "cli.built_for": { "read": "vite.cli.config.mts", "match": "target: 'node(\\d+)'" },
+    "package.least_major": { "read": "package.json", "match": "\"node\": \">=(\\d+)\\." }
+  },
+  "rules": [
+    {
+      "id": "NODE-1",
+      "rule": "develop.node >= package.least_node",
+      "because": "Tests run on the version in .nvmrc. An older one than the package asks for would test what nobody may install."
+    },
+    {
+      "id": "NODE-2",
+      "rule": "cli.built_for <= package.least_major",
+      "because": "The command line is built for one version of Node. A newer one than the package asks for fails on the oldest it allows."
+    }
+  ]
+}

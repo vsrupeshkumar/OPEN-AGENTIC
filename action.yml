@@ -1,5 +1,5 @@
 name: ContextCourt
-description: Check a pull request against the rules already written in AGENTS.md, CLAUDE.md and the like. No model, no account, no network.
+description: Check a pull request against the rules already written in AGENTS.md, CLAUDE.md and the like, and against the other open pull requests. No model, no account.
 branding:
   icon: shield
   color: blue
@@ -7,6 +7,12 @@ inputs:
   mode:
     description: "block fails the check when a rule is broken. report only says so."
     default: block
+  release:
+    description: "true also checks this pull request together with the other open ones, against the rules in contextcourt.release.json. Asks GitHub which are open."
+    default: "false"
+  token:
+    description: "Reads the list of open pull requests. Only used with release."
+    default: ${{ github.token }}
 runs:
   using: composite
   steps:
@@ -24,3 +30,13 @@ runs:
         node "$CLI" guard --base "$BASE" --head "$HEAD" || true
         if [ "$code" -eq 2 ] && [ "$MODE" = report ]; then exit 0; fi
         exit "$code"
+    # Runs even when the step above failed: the two look for different things.
+    - if: ${{ !cancelled() && inputs.release == 'true' }}
+      shell: bash
+      env:
+        CLI: ${{ github.action_path }}/cli/contextcourt.mjs
+        BASE_REF: ${{ github.event.pull_request.base.ref }}
+        NUMBER: ${{ github.event.pull_request.number }}
+        MODE: ${{ inputs.mode }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/release-gate.sh"

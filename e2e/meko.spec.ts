@@ -14,7 +14,7 @@ test('the landing hero leads to the past rulings, with no sign-in', async ({ pag
     sessionStorage.clear();
   });
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('We show');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('they broke it');
   await page.getByRole('button', { name: 'See why plans were stopped' }).first().click();
   await expect(page).toHaveURL(/#\/app\/meko$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Why did the agent');

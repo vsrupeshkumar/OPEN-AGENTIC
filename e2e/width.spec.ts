@@ -19,18 +19,26 @@ test('no public page scrolls sideways, from a small phone to a laptop', async ({
 
 test('the landing bar fits when someone is signed in', async ({ page }) => {
   await enterApp(page);
+  // The build once dropped the blur, and the text below showed through the bar.
+  await expect(page.locator('.masthead')).toHaveCSS('backdrop-filter', /blur/);
   await page.goto('/#/');
   await expect(page.getByRole('button', { name: /^Dashboard/ })).toBeVisible();
-  for (const width of [320, 414, 768, 960, 1060, 1061, 1180, 1181, 1280]) {
+  for (const width of [320, 414, 768, 960, 1060, 1061, 1240, 1241, 1280, 1440]) {
     await page.setViewportSize({ width, height: 740 });
     expect(await overflow(page), `${width}px`).toBeLessThanOrEqual(0);
+    // The button is the last thing in the bar, and it has to stay inside it.
+    const [bar, button] = await Promise.all([
+      page.locator('.landing-bar').boundingBox(),
+      page.locator('.landing-enter').boundingBox(),
+    ]);
+    expect(button!.x + button!.width, `${width}px`).toBeLessThanOrEqual(bar!.x + bar!.width);
   }
 });
 
 test('no dashboard view scrolls sideways on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await enterApp(page, 'meko');
-  for (const view of ['meko', 'plan', 'overview', 'web', 'operate', 'audit']) {
+  for (const view of ['meko', 'release', 'plan', 'overview', 'web', 'operate', 'audit']) {
     await page.goto(`/#/app/${view}`);
     // The entrance animation starts wider than the screen.
     await expect(page.locator('.gate-doors')).toHaveCount(0);

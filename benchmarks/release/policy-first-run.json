@@ -1,0 +1,426 @@
+{
+  "what": "whole: every part of the rule as a careful reader wrote it down. gist: what is asked for and the amount. before: the same gist, by the reader the court had. For a sentence that has to be asked about, right means it asked.",
+  "compiler": "9e4d19f97dc95fa0cf83ab8d3fbc0aa411326388d08794d2a2a725b1e1e551d2",
+  "heldOut": {
+    "sha256": "c5932c4e58e797f034d6d8bff776473b6da727f1087331621cf54253939dda1a",
+    "whole": {
+      "all": {
+        "sentences": 80,
+        "right": 58,
+        "asked": 12,
+        "wrong": 10
+      },
+      "is a rule": {
+        "sentences": 60,
+        "right": 40,
+        "asked": 12,
+        "wrong": 8
+      },
+      "paraphrase": {
+        "sentences": 10,
+        "right": 2,
+        "asked": 6,
+        "wrong": 2
+      },
+      "negation": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 1,
+        "wrong": 0
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 8,
+        "asked": 0,
+        "wrong": 2
+      },
+      "multiple-conditions": {
+        "sentences": 10,
+        "right": 4,
+        "asked": 2,
+        "wrong": 4
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 18,
+        "asked": 0,
+        "wrong": 2
+      },
+      "ambiguous": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 0,
+        "wrong": 1
+      },
+      "temporal": {
+        "sentences": 10,
+        "right": 8,
+        "asked": 2,
+        "wrong": 0
+      },
+      "units": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 1,
+        "wrong": 0
+      },
+      "unrelated": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 0,
+        "wrong": 1
+      }
+    },
+    "gist": {
+      "all": {
+        "sentences": 80,
+        "right": 64,
+        "asked": 12,
+        "wrong": 4
+      },
+      "is a rule": {
+        "sentences": 60,
+        "right": 46,
+        "asked": 12,
+        "wrong": 2
+      },
+      "paraphrase": {
+        "sentences": 10,
+        "right": 2,
+        "asked": 6,
+        "wrong": 2
+      },
+      "negation": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 1,
+        "wrong": 0
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 10,
+        "asked": 0,
+        "wrong": 0
+      },
+      "multiple-conditions": {
+        "sentences": 10,
+        "right": 8,
+        "asked": 2,
+        "wrong": 0
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 18,
+        "asked": 0,
+        "wrong": 2
+      },
+      "ambiguous": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 0,
+        "wrong": 1
+      },
+      "temporal": {
+        "sentences": 10,
+        "right": 8,
+        "asked": 2,
+        "wrong": 0
+      },
+      "units": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 1,
+        "wrong": 0
+      },
+      "unrelated": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 0,
+        "wrong": 1
+      }
+    },
+    "before": {
+      "all": {
+        "sentences": 80,
+        "right": 34,
+        "asked": 36,
+        "wrong": 10
+      },
+      "is a rule": {
+        "sentences": 60,
+        "right": 18,
+        "asked": 36,
+        "wrong": 6
+      },
+      "paraphrase": {
+        "sentences": 10,
+        "right": 0,
+        "asked": 10,
+        "wrong": 0
+      },
+      "negation": {
+        "sentences": 10,
+        "right": 4,
+        "asked": 5,
+        "wrong": 1
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 2,
+        "asked": 8,
+        "wrong": 0
+      },
+      "multiple-conditions": {
+        "sentences": 10,
+        "right": 4,
+        "asked": 3,
+        "wrong": 3
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 16,
+        "asked": 0,
+        "wrong": 4
+      },
+      "ambiguous": {
+        "sentences": 10,
+        "right": 7,
+        "asked": 0,
+        "wrong": 3
+      },
+      "temporal": {
+        "sentences": 10,
+        "right": 6,
+        "asked": 4,
+        "wrong": 0
+      },
+      "units": {
+        "sentences": 10,
+        "right": 2,
+        "asked": 6,
+        "wrong": 2
+      },
+      "unrelated": {
+        "sentences": 10,
+        "right": 9,
+        "asked": 0,
+        "wrong": 1
+      }
+    },
+    "partsRead": {
+      "demand": 1,
+      "limit": 1,
+      "unless": 2,
+      "join": 6,
+      "when": 4,
+      "subject": 1
+    }
+  },
+  "development": {
+    "whole": {
+      "all": {
+        "sentences": 84,
+        "right": 84,
+        "asked": 0,
+        "wrong": 0
+      },
+      "is a rule": {
+        "sentences": 64,
+        "right": 64,
+        "asked": 0,
+        "wrong": 0
+      },
+      "paraphrase": {
+        "sentences": 12,
+        "right": 12,
+        "asked": 0,
+        "wrong": 0
+      },
+      "negation": {
+        "sentences": 12,
+        "right": 12,
+        "asked": 0,
+        "wrong": 0
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 10,
+        "asked": 0,
+        "wrong": 0
+      },
+      "multiple": {
+        "sentences": 9,
+        "right": 9,
+        "asked": 0,
+        "wrong": 0
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 20,
+        "asked": 0,
+        "wrong": 0
+      },
+      "ambiguous": {
+        "sentences": 11,
+        "right": 11,
+        "asked": 0,
+        "wrong": 0
+      },
+      "temporal": {
+        "sentences": 8,
+        "right": 8,
+        "asked": 0,
+        "wrong": 0
+      },
+      "units": {
+        "sentences": 13,
+        "right": 13,
+        "asked": 0,
+        "wrong": 0
+      },
+      "unrelated": {
+        "sentences": 9,
+        "right": 9,
+        "asked": 0,
+        "wrong": 0
+      }
+    },
+    "gist": {
+      "all": {
+        "sentences": 84,
+        "right": 84,
+        "asked": 0,
+        "wrong": 0
+      },
+      "is a rule": {
+        "sentences": 64,
+        "right": 64,
+        "asked": 0,
+        "wrong": 0
+      },
+      "paraphrase": {
+        "sentences": 12,
+        "right": 12,
+        "asked": 0,
+        "wrong": 0
+      },
+      "negation": {
+        "sentences": 12,
+        "right": 12,
+        "asked": 0,
+        "wrong": 0
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 10,
+        "asked": 0,
+        "wrong": 0
+      },
+      "multiple": {
+        "sentences": 9,
+        "right": 9,
+        "asked": 0,
+        "wrong": 0
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 20,
+        "asked": 0,
+        "wrong": 0
+      },
+      "ambiguous": {
+        "sentences": 11,
+        "right": 11,
+        "asked": 0,
+        "wrong": 0
+      },
+      "temporal": {
+        "sentences": 8,
+        "right": 8,
+        "asked": 0,
+        "wrong": 0
+      },
+      "units": {
+        "sentences": 13,
+        "right": 13,
+        "asked": 0,
+        "wrong": 0
+      },
+      "unrelated": {
+        "sentences": 9,
+        "right": 9,
+        "asked": 0,
+        "wrong": 0
+      }
+    },
+    "before": {
+      "all": {
+        "sentences": 84,
+        "right": 41,
+        "asked": 35,
+        "wrong": 8
+      },
+      "is a rule": {
+        "sentences": 64,
+        "right": 26,
+        "asked": 35,
+        "wrong": 3
+      },
+      "paraphrase": {
+        "sentences": 12,
+        "right": 2,
+        "asked": 9,
+        "wrong": 1
+      },
+      "negation": {
+        "sentences": 12,
+        "right": 7,
+        "asked": 5,
+        "wrong": 0
+      },
+      "exception": {
+        "sentences": 10,
+        "right": 7,
+        "asked": 3,
+        "wrong": 0
+      },
+      "multiple": {
+        "sentences": 9,
+        "right": 4,
+        "asked": 5,
+        "wrong": 0
+      },
+      "has to be asked about": {
+        "sentences": 20,
+        "right": 15,
+        "asked": 0,
+        "wrong": 5
+      },
+      "ambiguous": {
+        "sentences": 11,
+        "right": 6,
+        "asked": 0,
+        "wrong": 5
+      },
+      "temporal": {
+        "sentences": 8,
+        "right": 5,
+        "asked": 2,
+        "wrong": 1
+      },
+      "units": {
+        "sentences": 13,
+        "right": 1,
+        "asked": 11,
+        "wrong": 1
+      },
+      "unrelated": {
+        "sentences": 9,
+        "right": 9,
+        "asked": 0,
+        "wrong": 0
+      }
+    },
+    "partsRead": {}
+  }
+}

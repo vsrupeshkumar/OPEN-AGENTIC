@@ -1,0 +1,360 @@
+{
+  "what": "largeRelease(n): n rules over 3n values, three changes that break one rule only together. The size \"1\" gives the memory that Node and the bundler take by themselves. Milliseconds.",
+  "machine": {
+    "node": "v22.24.0",
+    "platform": "linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGB": 17
+  },
+  "sizes": [
+    {
+      "rules": 1,
+      "values": 3,
+      "ms": {
+        "readFile": {
+          "runs": 300,
+          "median": 0.0348,
+          "p95": 0.0861,
+          "p99": 0.125,
+          "most": 1.18
+        },
+        "checkAndExplain": {
+          "runs": 300,
+          "median": 0.0833,
+          "p95": 0.156,
+          "p99": 0.242,
+          "most": 1.62
+        },
+        "repairs": {
+          "runs": 50,
+          "median": 0.267,
+          "p95": 0.573,
+          "p99": 0.948,
+          "most": 0.948
+        },
+        "order": {
+          "runs": 50,
+          "median": 0.416,
+          "p95": 0.708,
+          "p99": 1.43,
+          "most": 1.43
+        },
+        "everyRuleAgain": {
+          "runs": 300,
+          "median": 0.00102,
+          "p95": 0.00207,
+          "p99": 0.014,
+          "most": 0.0257
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00411,
+          "p95": 0.00731,
+          "p99": 0.0328,
+          "most": 3.3
+        },
+        "replay": {
+          "runs": 5,
+          "median": 0.686,
+          "p95": 1.33,
+          "p99": 1.33,
+          "most": 1.33
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 183
+    },
+    {
+      "rules": 10,
+      "values": 30,
+      "ms": {
+        "readFile": {
+          "runs": 300,
+          "median": 0.175,
+          "p95": 0.51,
+          "p99": 1.8,
+          "most": 3.84
+        },
+        "checkAndExplain": {
+          "runs": 300,
+          "median": 0.0896,
+          "p95": 0.162,
+          "p99": 0.22,
+          "most": 1.89
+        },
+        "repairs": {
+          "runs": 50,
+          "median": 0.298,
+          "p95": 0.744,
+          "p99": 5.48,
+          "most": 5.48
+        },
+        "order": {
+          "runs": 50,
+          "median": 0.362,
+          "p95": 0.697,
+          "p99": 1.64,
+          "most": 1.64
+        },
+        "everyRuleAgain": {
+          "runs": 300,
+          "median": 0.0033,
+          "p95": 0.00513,
+          "p99": 0.0275,
+          "most": 0.04
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00439,
+          "p95": 0.00691,
+          "p99": 0.0361,
+          "most": 3.75
+        },
+        "replay": {
+          "runs": 5,
+          "median": 0.962,
+          "p95": 1.73,
+          "p99": 1.73,
+          "most": 1.73
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 189
+    },
+    {
+      "rules": 100,
+      "values": 300,
+      "ms": {
+        "readFile": {
+          "runs": 300,
+          "median": 1.11,
+          "p95": 2.75,
+          "p99": 3.5,
+          "most": 5.34
+        },
+        "checkAndExplain": {
+          "runs": 300,
+          "median": 0.082,
+          "p95": 0.151,
+          "p99": 0.305,
+          "most": 3
+        },
+        "repairs": {
+          "runs": 50,
+          "median": 0.601,
+          "p95": 1.21,
+          "p99": 1.68,
+          "most": 1.68
+        },
+        "order": {
+          "runs": 50,
+          "median": 0.412,
+          "p95": 1.46,
+          "p99": 5.98,
+          "most": 5.98
+        },
+        "everyRuleAgain": {
+          "runs": 300,
+          "median": 0.0296,
+          "p95": 0.0552,
+          "p99": 0.093,
+          "most": 2.26
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00358,
+          "p95": 0.00658,
+          "p99": 0.0225,
+          "most": 0.196
+        },
+        "replay": {
+          "runs": 5,
+          "median": 5.41,
+          "p95": 8.39,
+          "p99": 8.39,
+          "most": 8.39
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 197
+    },
+    {
+      "rules": 1000,
+      "values": 3000,
+      "ms": {
+        "readFile": {
+          "runs": 176,
+          "median": 14.3,
+          "p95": 19.6,
+          "p99": 25,
+          "most": 25.6
+        },
+        "checkAndExplain": {
+          "runs": 300,
+          "median": 0.905,
+          "p95": 1.32,
+          "p99": 2.43,
+          "most": 4.7
+        },
+        "repairs": {
+          "runs": 50,
+          "median": 7.23,
+          "p95": 8.66,
+          "p99": 11.1,
+          "most": 11.1
+        },
+        "order": {
+          "runs": 50,
+          "median": 2.3,
+          "p95": 3.28,
+          "p99": 3.32,
+          "most": 3.32
+        },
+        "everyRuleAgain": {
+          "runs": 300,
+          "median": 0.569,
+          "p95": 0.775,
+          "p99": 0.927,
+          "most": 1.62
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00646,
+          "p95": 0.012,
+          "p99": 0.0419,
+          "most": 0.268
+        },
+        "replay": {
+          "runs": 5,
+          "median": 32,
+          "p95": 39.4,
+          "p99": 39.4,
+          "most": 39.4
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 275
+    },
+    {
+      "rules": 10000,
+      "values": 30000,
+      "ms": {
+        "readFile": {
+          "runs": 14,
+          "median": 192,
+          "p95": 228,
+          "p99": 228,
+          "most": 228
+        },
+        "checkAndExplain": {
+          "runs": 219,
+          "median": 11.4,
+          "p95": 14.9,
+          "p99": 15.9,
+          "most": 17.5
+        },
+        "repairs": {
+          "runs": 25,
+          "median": 105,
+          "p95": 110,
+          "p99": 113,
+          "most": 113
+        },
+        "order": {
+          "runs": 50,
+          "median": 32.3,
+          "p95": 43.3,
+          "p99": 45.3,
+          "most": 45.3
+        },
+        "everyRuleAgain": {
+          "runs": 243,
+          "median": 9.77,
+          "p95": 14.4,
+          "p99": 16.7,
+          "most": 19.6
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00824,
+          "p95": 0.0126,
+          "p99": 0.0472,
+          "most": 0.171
+        },
+        "replay": {
+          "runs": 5,
+          "median": 344,
+          "p95": 365,
+          "p99": 365,
+          "most": 365
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 410
+    },
+    {
+      "rules": 100000,
+      "values": 300000,
+      "ms": {
+        "readFile": {
+          "runs": 5,
+          "median": 2550,
+          "p95": 3050,
+          "p99": 3050,
+          "most": 3050
+        },
+        "checkAndExplain": {
+          "runs": 12,
+          "median": 220,
+          "p95": 251,
+          "p99": 251,
+          "most": 251
+        },
+        "repairs": {
+          "runs": 5,
+          "median": 1550,
+          "p95": 1650,
+          "p99": 1650,
+          "most": 1650
+        },
+        "order": {
+          "runs": 5,
+          "median": 616,
+          "p95": 621,
+          "p99": 621,
+          "most": 621
+        },
+        "everyRuleAgain": {
+          "runs": 13,
+          "median": 193,
+          "p95": 225,
+          "p99": 225,
+          "most": 225
+        },
+        "afterOneValue": {
+          "runs": 2000,
+          "median": 0.00739,
+          "p95": 0.0123,
+          "p99": 0.0334,
+          "most": 0.0847
+        },
+        "replay": {
+          "runs": 5,
+          "median": 4690,
+          "p95": 5250,
+          "p99": 5250,
+          "most": 5250
+        }
+      },
+      "rulesWorkedOutAfterOneValue": 1,
+      "sameAsWorkingAllOut": true,
+      "peakMemoryMB": 2107
+    }
+  ]
+}

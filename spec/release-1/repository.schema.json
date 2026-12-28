@@ -1,0 +1,345 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/vsrupeshkumar/open-agentic/blob/main/spec/release-1/repository.schema.json",
+  "title": "contextcourt.release.json",
+  "description": "A release/1 file kept in a repository. Its values say where in the repository they are read, and the changes come from the branches.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "contextcourt": {
+      "const": "release/1"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "values": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_]\\w*(?:[./-]\\w+)*$",
+        "maxLength": 200
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/value"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/change"
+      }
+    }
+  },
+  "required": [
+    "contextcourt",
+    "values",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "value": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "As it stands: 30, \"30s\", \"5 GiB\", \"$5,000\", true, a name, or a version such as \"2.1.0\". Leave it out when it is not known. A rule that needs it is then not known either."
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "For a plain number: s, ms, GiB, % and so on."
+            },
+            "owner": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "The team to ask."
+            },
+            "service": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Where the value was read."
+            },
+            "fixed": {
+              "type": "boolean",
+              "description": "No repair may move it."
+            },
+            "min": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "max": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Repairs move it in steps of this size."
+            },
+            "one_of": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "maxItems": 200
+            },
+            "lingers": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "How long the old value stays in effect after a change, such as \"70s\"."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "For a plain number: s, ms, GiB, % and so on."
+            },
+            "owner": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "The team to ask."
+            },
+            "service": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Where the value was read."
+            },
+            "fixed": {
+              "type": "boolean",
+              "description": "No repair may move it."
+            },
+            "min": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "max": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Repairs move it in steps of this size."
+            },
+            "one_of": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "maxItems": 200
+            },
+            "lingers": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "How long the old value stays in effect after a change, such as \"70s\"."
+            },
+            "read": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Where it is: path/to/file.yaml#a.b[name=c].d, or Deployment/api:spec.replicas for one of several documents."
+            },
+            "match": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "For a file that is neither JSON nor YAML: a pattern with one group around the value."
+            },
+            "as": {
+              "const": "present",
+              "description": "Whether the place exists at all."
+            }
+          },
+          "required": [
+            "read"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[\\w.:@/#-]{1,120}$"
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "What must hold, such as \"a.keep >= b.retry + 10s\"."
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "because": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The first day it is in force."
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The first day it no longer is."
+        },
+        "supersedes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "False when nobody has agreed to this reading of a decision yet. It can then ask for a person, and never stop a release."
+        }
+      },
+      "required": [
+        "id",
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[\\w.:@/#-]{1,120}$"
+        },
+        "set": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 200,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_]\\w*(?:[./-]\\w+)*$",
+            "maxLength": 200
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "by": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "why": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "description": "Changes that have to be out first."
+        },
+        "requires": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Has to hold just before it goes out."
+        },
+        "ensures": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Has to hold just after."
+        },
+        "rolling": {
+          "type": "boolean",
+          "description": "Its parts reach the running system one by one."
+        },
+        "keep": {
+          "type": "boolean",
+          "description": "The developer does not want this one altered."
+        }
+      },
+      "required": [
+        "id",
+        "set"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

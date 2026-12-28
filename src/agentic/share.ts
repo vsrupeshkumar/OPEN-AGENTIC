@@ -3,11 +3,9 @@
  * a verdict to be believed: the browser that opens it works the ruling out again
  * and compares the receipts.
  */
+import { MAX_LINK, pack, unpack } from './pack';
 import { SAMPLE } from './sample';
 import { CourtSession, STORE_KEY, parseStored, type Filed } from './session';
-
-/** Longer links get cut off by mail and chat programs. */
-const MAX_LINK = 6000;
 
 interface Sent {
   plan: string;
@@ -16,16 +14,6 @@ interface Sent {
   at: string;
   receipt: string;
 }
-
-const pack = (s: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(s)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-const unpack = (s: string): string =>
-  new TextDecoder('utf-8', { fatal: true }).decode(
-    Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)),
-  );
 
 /** The text to put after `?ruling=`, or null when a ruling cannot be sent. */
 export function rulingToText(filed: Filed): string | null {
@@ -81,6 +69,6 @@ export async function rulingFromText(text: string): Promise<Reopened | null> {
   }
 }
 
-/** The shared ruling in an address such as `#/app/court?ruling=...`. */
-export const rulingInHash = (hash: string): string | null =>
-  hash.startsWith('#/app/court?') ? new URLSearchParams(hash.slice(hash.indexOf('?'))).get('ruling') : null;
+/** What someone sent in an address such as `#/app/court?ruling=...` or `?journal=...`. */
+export const sentInHash = (hash: string, name: 'ruling' | 'journal'): string | null =>
+  hash.startsWith('#/app/court?') ? new URLSearchParams(hash.slice(hash.indexOf('?'))).get(name) : null;

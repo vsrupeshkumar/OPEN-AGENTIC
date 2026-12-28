@@ -7,17 +7,20 @@ on:
     branches: [main]
 
 jobs:
-  # This repository's own rules, checked by its own Action.
+  # This repository's own rules, checked by its own Action, alone and with the other open pull requests.
   rules:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./
+        with:
+          release: "true"
 
   checks:
     runs-on: ubuntu-latest

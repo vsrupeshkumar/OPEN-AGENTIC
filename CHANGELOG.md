@@ -7,6 +7,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.23.0] - 2026-12-24
+
+### Added
+
+- **Check a release**: changes by several agents, each fine alone, held against every team's rules together. It names the smallest group that breaks a
+  rule, offers repairs that are each checked again, and finds a safe order. No model takes part in a verdict.
+- **Three agentic team sites** answer through the bridge of their own networks: what they share, and whether they could live with a repair. The page shows
+  everything that crossed. A site that does not answer makes the result UNCHECKED.
+- **Two worked cases that run**: a payment system that charges twice, and an API field that a third program still reads.
+- **`contextcourt release`**: init, inspect, check, compose, explain, repair, plan, draft, verify and replay, with values read from JSON, YAML and text in Git.
+- **The Action can hold every open pull request together** with `release: "true"`, and stops only for a clash the pull request has a part in.
+- **A release clerk** in the agent network, which asks the team sites and explains the answer.
+- **`release/1` and `release-exchange/1`**: open formats with schemas and 76 worked cases for a checker in any language.
+- **Policy sentences read into draft rules**, with a question back when one could mean two things. A draft can ask for a person and never stop a release.
+- `contextcourt-release.js` and `team-site.js`: the engine, and what makes a page answer other sites, as one file each.
+- Benchmarks with raw results, judged by a separate reference.
+
+### Fixed
+
+- The glass behind the floating bar was lost in the built site, so text underneath showed through it.
+- Links to the challenge led to a page that does not exist.
+- Found by an independent review of the release check before it was released: a pull request passed when it made a broken rule worse, when its
+  clash was one of many, when the release file pointed at the wrong place, or when its own unknown was hidden by somebody else's clash. Settings
+  given twice were chosen between, a site's refusal did not count, `3.9` passed for later than `3.10`, a slow pattern hung the check, and
+  some policy sentences were read the wrong way round. Each has a test now.
+
 ## [0.22.0] - 2026-12-24
 
 ### Added
@@ -19,7 +45,10 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - The network can ask a partner site, Already Decided, after the visitor agrees.
 - **Your own rules**: paste up to 40 and rule by them instead of the sample record. The page names those it cannot read.
 - **A link to a ruling**: the browser that opens it works the ruling out again and compares receipts.
-- `demo/shop.html`: a made-up shop that holds its agent's orders to rules you can change.
+- **The whole message to another site**: the consent card no longer stops at 140 characters, marks what looks private, and asks again after
+  "Always allow" when something private turns up. `borderCheck` does the same on any site with the reference runtime.
+- **Try a rule on what agents already did**: which actions it would have stopped, and which of those a person had agreed to.
+- `demo/shop.html`: a made-up shop that holds its agent's orders to rules you can change, checks its messages and keeps a journal.
 
 ### Changed
 
@@ -463,6 +492,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.23.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.19.0...v0.20.0

@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light;
+  /* The chat panel of the runtime: its own grey is too light to read. */
+  --ns-muted: #505258;
+}
+body {
+  margin: 0;
+  background: #f7f8f9;
+  color: #292a2e;
+  font:
+    16px/1.5 'Inter Variable',
+    ui-sans-serif,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+section {
+  background: #fff;
+  border: 1px solid #dddee1;
+  border-radius: 12px;
+  padding: 4px 20px 20px;
+  margin: 16px 0;
+}
+.kicker {
+  color: #505258;
+  margin: 0;
+}
+h1 {
+  margin: 0 0 8px;
+}
+h2 {
+  font-size: 18px;
+}
+.wide {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid #dddee1;
+}
+th {
+  border: 0;
+  color: #505258;
+  font-weight: 600;
+}
+td:first-child {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+}
+:focus-visible {
+  outline: 3px solid #1868db;
+  outline-offset: 2px;
+}

@@ -364,6 +364,13 @@ export class CourtSession {
     return { ok: true, id, flips };
   }
 
+  /** The rules and decisions the visitor put in, which are theirs and not public. */
+  typedRules(): string[] {
+    return this.state.changes.flatMap(({ change: c }) =>
+      c.kind === 'own' ? c.rules : c.kind === 'withdraw' ? [] : [c.text],
+    );
+  }
+
   /** Whether the visitor's own rules have replaced the sample record. */
   isOwn(): boolean {
     return this.state.changes[0]?.change.kind === 'own';

@@ -15,7 +15,6 @@ const Home = lazy(() => import('../views/Home').then((m) => ({ default: m.Home }
 /** Sections of the landing page the header jumps to (scrolling, not hash links: the hash is the route). */
 const JUMPS = [
   { id: 'meko-h', label: 'Past rulings' },
-  { id: 'detectors-h', label: 'Detectors' },
   { id: 'loop-h', label: 'How it works' },
   { id: 'metrics-h', label: 'Numbers' },
 ];
@@ -28,9 +27,9 @@ export function Landing(props: {
   onWatchFilm: () => void;
   onVerify: () => void;
 }) {
-  // The court is where this page leads, so it is ready before anyone asks.
+  // The release check is where this page leads, so it is ready before anyone asks.
   useEffect(() => {
-    void import('../views/Court').catch(() => {});
+    void import('../views/Release').catch(() => {});
   }, []);
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -42,6 +41,9 @@ export function Landing(props: {
           <span className="brand-name">ContextCourt</span>
         </a>
         <nav aria-label="Landing sections" className="landing-jumps">
+          <a className="link-button" href="#/app/release">
+            Release check
+          </a>
           <a className="link-button" href="#/app/court">
             Ask the court
           </a>

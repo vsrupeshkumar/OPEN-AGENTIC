@@ -12,7 +12,11 @@
  * the visitor's browser, and calls no model and no server. It can refuse an
  * action or let the site ask as it always did. It never confirms one.
  */
+import { Journal, type Answer } from './journal';
 import { asRecord, ruleOnPlan, rulingWords, type OwnRule, type Ruling } from './court';
+
+export { borderCheck, findingWords, readMessage } from './border';
+export { Journal };
 
 export interface GateRuling {
   verdict: Ruling['verdict'];
@@ -47,22 +51,47 @@ export interface GateOptions {
   plans: Record<string, (args: Record<string, unknown>) => string>;
   /** Told of every ruling before the visitor is asked, so the site can show it. */
   onRuling?: (action: string, ruling: GateRuling) => void;
+  /** Keeps what was held and what the visitor answered, so that a new rule can be tried on it. */
+  journal?: Journal;
 }
 
 /** Returns a function that takes the gate off again. */
 export function courtGate(engine: GatedEngine, options: GateOptions): () => void {
   const ask = engine.onActionConfirm;
   const gated: GatedEngine['onActionConfirm'] = async (items) => {
+    const held: Array<{ rules: readonly OwnRule[]; action: string; plan: string; ruling: GateRuling }> = [];
+    const note = (answer: Answer, last: Answer = answer) =>
+      held.forEach(({ rules, action, plan, ruling }, i) =>
+        options.journal?.action(rules, {
+          action,
+          plan,
+          verdict: ruling.verdict,
+          receipt: ruling.receipt,
+          answer: i === held.length - 1 ? last : answer,
+        }),
+      );
     for (const item of items) {
       const say = Object.hasOwn(options.plans, item.action) ? options.plans[item.action] : undefined;
       if (!say) continue;
       const rules = typeof options.rules === 'function' ? options.rules() : options.rules;
-      const ruling = await holdAgainst(rules, say(item.arguments));
+      const plan = say(item.arguments);
+      const ruling = await holdAgainst(rules, plan);
+      held.push({ rules, action: item.action, plan, ruling });
       options.onRuling?.(item.action, ruling);
       // The runtime runs nothing and gives the agent this reason.
-      if (ruling.verdict === 'STOP') throw new Error(ruling.say);
+      if (ruling.verdict === 'STOP') {
+        note('not run', 'refused');
+        throw new Error(ruling.say);
+      }
     }
-    return ask.call(engine, items);
+    try {
+      const yes = await ask.call(engine, items);
+      note(yes ? 'agreed' : 'declined');
+      return yes;
+    } catch (e) {
+      note('not run');
+      throw e;
+    }
   };
   engine.onActionConfirm = gated;
   return () => {

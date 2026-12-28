@@ -595,8 +595,8 @@
   align-items: start;
   padding: 12vh 16px 16px;
   background: rgba(18, 50, 99, 0.28);
-  backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .palette {
   width: min(620px, 100%);

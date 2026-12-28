@@ -37,6 +37,27 @@ Orders over $100 require approval from finance.</textarea>
         <p id="result" role="status" aria-label="What happened"></p>
         <p id="receipt"></p>
       </section>
+      <section aria-labelledby="border-h">
+        <h2 id="border-h">What the agent tells another site</h2>
+        <p>
+          Before an agent asks another site, a card shows you its message. The usual card stops after 140
+          characters.
+        </p>
+        <textarea id="message" rows="4" aria-label="The agent's message">
+Do you deliver to the north side on Saturday morning, and what does it cost for a parcel of about four kilos that has to stay upright all the way? The customer is Sam, sam@example.com, +44 7700 900123.</textarea>
+        <form id="send">
+          <button type="submit" name="with" value="plain">See the usual card</button>
+          <button type="submit" name="with" value="checked">See it with the check on</button>
+        </form>
+        <div id="chat"></div>
+        <p id="sent" role="status" aria-label="What was sent"></p>
+      </section>
+      <section aria-labelledby="journal-h">
+        <h2 id="journal-h">The journal</h2>
+        <p id="kept">Nothing yet. Let the agent order something first.</p>
+        <p><a id="open-journal" hidden>Try a new rule on this journal in the court</a></p>
+        <form id="save"><button type="submit" disabled>Save the journal as a file</button></form>
+      </section>
       <dialog id="ask" aria-labelledby="ask-h">
         <h2 id="ask-h" tabindex="-1" autofocus>Place this order?</h2>
         <p id="ask-what"></p>
@@ -46,7 +67,7 @@ Orders over $100 require approval from finance.</textarea>
         </form>
       </dialog>
       <p>
-        The whole gate is one call:
+        Each of these is one call:
         <a href="https://github.com/vsrupeshkumar/OPEN-AGENTIC/blob/main/docs/open-agentic-web/COURT_GATE.md"
           >how to add it to your site</a
         >. Its code is <a href="shop.js">shop.js</a>.

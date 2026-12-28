@@ -11,8 +11,8 @@
  * Routes live in the URL hash (`#/`, `#/sign-in?next=web`, `#/app/web`) so the
  * back button, reload and links work. Only stage and view names go in the
  * URL; never an issue key, a case id or anything a person typed. The one
- * exception is the recorded incident and the public pull requests, whose cases are fixed.
- * A ruling someone sends on purpose (`#/app/court?ruling=...`) is read once and taken out of the
+ * exceptions are the recorded incident, the public pull requests and the release examples, whose names are fixed.
+ * A ruling someone sends on purpose (`#/app/court?ruling=...`, or `?journal=...`) is read once and taken out of the
  * address again; what follows the hash is never sent to a server.
  *
  * The guard is the only place that decides whether the dashboard opens: every
@@ -30,7 +30,11 @@ export type Route =
 export const DEFAULT_VIEW = 'meko';
 
 /** Views whose fixed, public cases a URL may name, and what those names look like. */
-const ITEMS: Readonly<Record<string, RegExp>> = { incident: /^\d{2}[a-z]?$/, pulls: /^[a-z-]{3,20}$/ };
+const ITEMS: Readonly<Record<string, RegExp>> = {
+  incident: /^\d{2}[a-z]?$/,
+  pulls: /^[a-z-]{3,20}$/,
+  release: /^[a-z]{3,10}$/,
+};
 
 /** Read a hash. Unknown or malformed hashes land on the landing page, unknown views on the default view. */
 export function parseHash(hash: string, views: readonly string[]): Route {
@@ -54,7 +58,7 @@ export function parseHash(hash: string, views: readonly string[]): Route {
 }
 
 /** Read-only views anyone may open. Everything that acts as someone needs a seat. */
-const PUBLIC_VIEWS: readonly string[] = ['court', 'incident', 'meko', 'pulls', 'study'];
+const PUBLIC_VIEWS: readonly string[] = ['court', 'incident', 'meko', 'pulls', 'release', 'study'];
 
 export function toHash(route: Route): string {
   if (route.stage === 'landing') return '#/';

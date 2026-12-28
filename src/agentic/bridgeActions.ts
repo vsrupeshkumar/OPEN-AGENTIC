@@ -15,6 +15,7 @@ import {
   type RuleArgs,
 } from './actions';
 import { ruleOnPlan } from './court';
+import { CHECK_RELEASE } from './releaseActions';
 import { SAMPLE } from './sample';
 
 /**
@@ -58,6 +59,7 @@ export function bridgeActions(): ActionDefinition[] {
         };
       },
     },
+    { ...shared, ...CHECK_RELEASE },
   ];
 }
 

@@ -19,8 +19,10 @@ import {
   type Json,
   type RuleArgs,
 } from './actions';
+import { madeUpDay, openJournal, tryRules } from './backtest';
 import { shown } from './court';
 import { recordedWhy } from './recorded';
+import { CHECK_RELEASE, checkTeamSites, listedPeers } from './releaseActions';
 import { session as visit, type Change, type CourtSession, type Filed, type Flip } from './session';
 import { butFor } from './why';
 
@@ -124,6 +126,38 @@ export function pageActions(session: CourtSession): ActionDefinition[] {
       },
     },
     {
+      name: 'try_rule',
+      description:
+        'Try a new rule on what agents already did: which actions in the open journal it would have stopped, and which of those a person had agreed to. Call it when someone wonders whether a rule is too strict or too loose. Uses a made-up day when the visitor has opened no journal. Changes nothing.',
+      effect: 'read',
+      inputSchema: object({ rule: text('The rule, in the visitor’s own words.', MAX_DECISION) }, ['rule']),
+      execute: async (a: { rule: string }) => {
+        const own = openJournal.snapshot().file;
+        const r = await tryRules(own ?? (await madeUpDay()), [a.rule]);
+        if (!r.ok) return { ...r };
+        return {
+          ok: true,
+          journal: own ? 'the visitor’s' : 'a made-up day, not real activity',
+          actions: r.actions,
+          wouldNowStop: r.stopped.length,
+          ofThoseAPersonAgreedTo: r.stopped.filter((s) => s.answer === 'agreed').length,
+          examples: r.stopped.slice(0, 10).map((s) => ({ plan: shown(s.plan), theyHad: s.answer })),
+          ...(r.unread.length
+            ? { warning: 'The engine cannot read this rule, so it would stop nothing. Say it another way.' }
+            : {}),
+          ...(r.clashes
+            ? {
+                replace:
+                  'It disagrees with a rule in force. It has to replace that rule: with both on record the court only asks a person.',
+              }
+            : {}),
+          ...(r.doubtful
+            ? { note: `${r.doubtful} rulings in this journal do not match their receipts.` }
+            : {}),
+        };
+      },
+    },
+    {
       name: 'record_decision',
       description:
         'Put a decision on the record, or replace one. Every later ruling follows it. Call it only when the visitor asks for it, with their words. The browser shows them the decision and asks before it is recorded. Returns its id and the past rulings it turned.',
@@ -145,6 +179,8 @@ export function pageActions(session: CourtSession): ActionDefinition[] {
       inputSchema: object({ id: text('The decision’s id from website_read_record.', 80) }, ['id']),
       execute: async (a: { id: string }) => entered(session, { kind: 'withdraw', id: a.id.trim() }),
     },
+    CHECK_RELEASE,
+    checkTeamSites(listedPeers),
   ];
 }
 

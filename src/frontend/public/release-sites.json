@@ -1,0 +1,5 @@
+{
+  "checkout": "teams/checkout/",
+  "messages": "teams/messages/",
+  "payments": "teams/payments/"
+}

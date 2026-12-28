@@ -1,0 +1,70 @@
+{
+  "contextcourt": "release/1",
+  "name": "Orders API, customer field",
+  "on": "2026-12-24",
+  "values": {
+    "api.serves_customer_name": {
+      "value": true,
+      "owner": "Orders API",
+      "service": "api",
+      "source": "api.mjs"
+    },
+    "api.serves_customer": { "value": false, "owner": "Orders API", "service": "api", "source": "api.mjs" },
+    "frontend.reads": {
+      "value": "customer_name",
+      "one_of": ["customer_name", "customer"],
+      "owner": "Web",
+      "service": "frontend",
+      "source": "frontend.mjs"
+    },
+    "worker.reads": {
+      "value": "customer_name",
+      "one_of": ["customer_name", "customer"],
+      "owner": "Billing",
+      "service": "worker",
+      "source": "worker.mjs"
+    }
+  },
+  "rules": [
+    {
+      "id": "WEB-OLD",
+      "rule": "if frontend.reads == 'customer_name' then api.serves_customer_name",
+      "owner": "Web",
+      "because": "The order page reads customer_name."
+    },
+    {
+      "id": "WEB-NEW",
+      "rule": "if frontend.reads == 'customer' then api.serves_customer",
+      "owner": "Web",
+      "because": "The order page reads customer."
+    },
+    {
+      "id": "JOB-OLD",
+      "rule": "if worker.reads == 'customer_name' then api.serves_customer_name",
+      "owner": "Billing",
+      "because": "The invoice job reads customer_name."
+    },
+    {
+      "id": "JOB-NEW",
+      "rule": "if worker.reads == 'customer' then api.serves_customer",
+      "owner": "Billing",
+      "because": "The invoice job reads customer."
+    }
+  ],
+  "changes": [
+    {
+      "id": "api",
+      "by": "api-agent",
+      "owner": "Orders API",
+      "why": "Replace customer_name with customer.",
+      "set": { "api.serves_customer": true, "api.serves_customer_name": false }
+    },
+    {
+      "id": "frontend",
+      "by": "frontend-agent",
+      "owner": "Web",
+      "why": "Read the new customer field.",
+      "set": { "frontend.reads": "customer" }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "team_messages",
+      "front_man": "messages_desk",
+      "aliases": [
+        "team_messages",
+        "messages_desk"
+      ],
+      "url": "team_messages"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

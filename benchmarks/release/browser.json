@@ -1,0 +1,21 @@
+{
+  "what": "pageToVerdict: from the first byte of the page to the verdict, the repairs and the three owners’ answers, with nothing cached. oneCall: one question to one site and its answer, over postMessage between two origins. Milliseconds.",
+  "machine": {
+    "node": "v22.24.0",
+    "browser": "159.0.8154.112",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4
+  },
+  "pageToVerdict": {
+    "runs": 20,
+    "median": 1080,
+    "p95": 1101,
+    "most": 1127
+  },
+  "oneCall": {
+    "runs": 180,
+    "median": 145,
+    "p95": 197,
+    "most": 206
+  }
+}

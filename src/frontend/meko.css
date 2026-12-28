@@ -108,8 +108,8 @@
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid var(--glass-edge-blue, var(--glass-edge));
   box-shadow: var(--glass-shadow-blue, var(--shadow-sm));
-  backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 .run-option {
   display: flex;
@@ -1048,8 +1048,8 @@ i.v-unchecked {
   background: var(--glass-strong);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
 }
 .teaser-docket li {
   display: grid;

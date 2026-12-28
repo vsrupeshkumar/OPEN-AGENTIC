@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "team_payments",
+      "front_man": "payments_desk",
+      "aliases": [
+        "team_payments",
+        "payments_desk"
+      ],
+      "url": "team_payments"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

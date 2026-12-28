@@ -35,12 +35,14 @@ const PlanCheck = lazy(() => import('./views/PlanCheck').then((m) => ({ default:
 const WebView = lazy(() => import('./views/Web').then((m) => ({ default: m.WebView })));
 const MekoCourt = lazy(() => import('./views/MekoCourt').then((m) => ({ default: m.MekoCourt })));
 const Court = lazy(() => import('./views/Court').then((m) => ({ default: m.Court })));
+const Release = lazy(() => import('./views/Release').then((m) => ({ default: m.Release })));
 const Incident = lazy(() => import('./views/Incident').then((m) => ({ default: m.Incident })));
 const Pulls = lazy(() => import('./views/Pulls').then((m) => ({ default: m.Pulls })));
 const Study = lazy(() => import('./views/Study').then((m) => ({ default: m.Study })));
 const Film = lazy(() => import('./film/Film').then((m) => ({ default: m.Film })));
 
 const APP_NAV: NavItem[] = [
+  { id: 'release', label: 'Release check' },
   { id: 'court', label: 'Ask the court' },
   { id: 'pulls', label: 'Pull requests' },
   { id: 'incident', label: 'Incident' },
@@ -398,6 +400,7 @@ function Shell({ routeView, routeItem, onItem, onRoute, onWatchFilm, onVerify, o
         />
         <ErrorBoundary label="This view" resetKey={active}>
           <Suspense fallback={<DotLoader />}>
+            {active === 'release' && <Release item={routeItem} onItem={(id) => onItem?.(id)} />}
             {active === 'court' && <Court />}
             {active === 'meko' && <MekoCourt />}
             {active === 'study' && <Study />}
