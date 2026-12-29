@@ -10,6 +10,7 @@ import {
   openRelease,
   stateWith,
   tryAtom,
+  type Problem,
   type ReleaseFile,
   type RuleSpec,
   type ValueSpec,
@@ -17,6 +18,8 @@ import {
 import { planOrder } from '../release/order';
 import { replay, seal } from '../release/record';
 import { repairsOf } from '../release/repair';
+import { rehearse } from '../release/rehearse';
+import { instantiate, type Each } from '../release/instances';
 import { PAYMENTS } from '../release/payments';
 import { draftRule, readPolicy } from '../release/policy';
 import { clean, many, short } from '../scan/words';
@@ -31,6 +34,8 @@ import {
   type Branch,
   type RepoFile,
 } from './repo';
+import { lookBack } from './history';
+import { historyWords, rehearsalWords } from './told';
 import { actOn, headline, planLines, repairLines, reportMarkdown, reportOn, reportWords } from './report';
 
 export const EXIT = { CLEAR: 0, STOP: 2, REVIEW: 3, UNCHECKED: 4 } as const;
@@ -44,12 +49,16 @@ export const HELP = `contextcourt release <command>       changes that are each 
   explain ...                        the same with every number, source and combination
   repair ...                         only the ways to fix it
   plan ...                           only the order to release them in
+  rehearse [file]                    made-up changes from your own values: where teams can clash unseen
+  history --base main                today's rules over past merges: which would have been stopped
   draft <policy.md>                  the rules read in a document, as drafts, and what to ask about the rest
   verify ... --out result.json       a result that anyone can work out again
   replay result.json                 work it out again; exit 1 when it is not the same
 
   Any of them:  --file path   --json   --markdown
   --of <branch>   only stop for a clash that this branch has a part in
+  --releases <n>  how many to make up for rehearse (2000), and --seed <n> for others
+  --last <n>      how many commits history looks at (500)
   --left-out <a>  a change that could not be fetched; with one, nothing is called clear
   Exit: 0 clear, 2 stop, 3 a person has to look, 4 not checked, 1 the command could not run
 `;
@@ -61,6 +70,8 @@ const COMMANDS = [
   'explain',
   'repair',
   'plan',
+  'rehearse',
+  'history',
   'draft',
   'verify',
   'replay',
@@ -88,6 +99,9 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
       of: { type: 'string' },
       'left-out': { type: 'string', multiple: true },
       out: { type: 'string' },
+      releases: { type: 'string' },
+      seed: { type: 'string' },
+      last: { type: 'string' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
     },
@@ -98,14 +112,51 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
   if (command === 'compose' && (!o.base || !at.length))
     throw new Error('Name the base and the branches: release compose --base main one two three');
 
+  const number = (name: 'releases' | 'seed' | 'last'): number | undefined => {
+    const s = o[name];
+    if (s === undefined) return undefined;
+    if (!/^\d{1,9}$/.test(s)) throw new Error(`--${name} takes a whole number.`);
+    return Number(s);
+  };
+  if (command === 'history') {
+    if (at.length) throw new Error('Name the branch with --base: release history --base main');
+    const last = number('last');
+    const h = await lookBack({
+      dir: io.cwd,
+      base: o.base ?? 'HEAD',
+      ...(o.file ? { file: o.file } : {}),
+      ...(last === undefined ? {} : { last }),
+    });
+    if (!h.ok) throw new Error(unreadable(h.problems));
+    io.say(o.json ? JSON.stringify(h.history, null, 2) : historyWords(h.history));
+    // It tells what was. Only when nothing could be worked out is there no answer.
+    return h.history.looked && h.history.rules.some((r) => r.notKnown < h.history.looked)
+      ? 0
+      : EXIT.UNCHECKED;
+  }
   const a = await gather(io.cwd, o.base, at, o.file, o.of);
   if (o['left-out']) a.leftOut = o['left-out'].map((s) => s.slice(0, 120));
+  if (command === 'rehearse') {
+    const w = openRelease({ ...a.file, changes: [] });
+    if (!w.ok) throw new Error(unreadable(w.problems));
+    const [releases, seed] = [number('releases'), number('seed')];
+    const r = rehearse(w.release, {
+      ...(releases === undefined ? {} : { releases }),
+      ...(seed === undefined ? {} : { seed }),
+      nameOf: (id) => a.from?.rules.get(id.replace(/#\d+$/, ''))?.of ?? id,
+    });
+    io.say(o.json ? JSON.stringify(r, null, 2) : rehearsalWords(r));
+    if (r.room.some((x) => x.now === 'broken')) return EXIT.STOP;
+    return !r.releases ||
+      a.unread.length ||
+      w.release.unread.length ||
+      r.room.some((x) => x.now === 'not known')
+      ? EXIT.UNCHECKED
+      : 0;
+  }
   if (command === 'inspect') return inspect(io, a, Boolean(o.json));
   const got = await reportOn(a, o.of);
-  if (!got.ok)
-    throw new Error(
-      ['The release file cannot be read:', ...got.problems.map((p) => `  ${p.at}: ${p.why}`)].join('\n'),
-    );
+  if (!got.ok) throw new Error(unreadable(got.problems));
   const { report: r, release } = got;
   const code = EXIT[actOn(r)];
   if (command === 'verify') {
@@ -151,6 +202,9 @@ export async function releaseCommand(args: string[], io: Io): Promise<number> {
   return code;
 }
 
+const unreadable = (ps: Problem[]): string =>
+  ['The release file cannot be read:', ...ps.map((p) => `  ${p.at}: ${p.why}`)].join('\n');
+
 /** The release to look at: a file by itself, or put together from the repository. */
 async function gather(
   cwd: string,
@@ -166,7 +220,7 @@ async function gather(
     const text = path === undefined ? null : readFileSync(resolve(cwd, path), 'utf8');
     if (path !== undefined && text !== null) {
       const raw = parseRelease(path, text);
-      if (!readsFiles(raw)) return { file: raw as ReleaseFile, idle: [], unread: [], notes: [] };
+      if (!readsFiles(raw)) return outright(raw);
       if (at[0] !== undefined) file = at[0];
     }
     return assemble({
@@ -178,6 +232,23 @@ async function gather(
   }
   const branches: Branch[] = at.length ? at.map(branchOf) : [{ id: 'this-branch', ref: 'HEAD' }];
   return assemble({ dir: cwd, base, branches, ...(file ? { file } : {}), ...(of ? { of } : {}) });
+}
+
+/** A file that holds its values itself. Where it is written for many names, they are written out. */
+function outright(raw: unknown): Assembled {
+  const f = raw as (ReleaseFile & { each?: Each }) | null;
+  const none = { idle: [], unread: [], notes: [] };
+  if (f?.each === undefined || !f.values || !Array.isArray(f.rules))
+    return { file: raw as ReleaseFile, ...none };
+  if (typeof f.each !== 'object' || !Object.values(f.each).every(Array.isArray))
+    throw new Error('each: In a file that reads no others, list the names: { "region": ["eu", "us"] }.');
+  const w = instantiate(f, f.each);
+  if (!w.ok) throw new Error(unreadable(w.problems));
+  return {
+    file: { ...w.written.file, changes: w.written.file.changes ?? [] },
+    ...none,
+    from: { rules: w.written.rules, values: w.written.values },
+  };
 }
 
 /** The sentences of a document, one to a line or a list item, with a line that carries on put back to the one before. */

@@ -14,17 +14,20 @@ who knows the shared rules, and one who can add a GitHub workflow.
 
 | Step              | What happens                                                              | Go on when                                     |
 | ----------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
-| 1. Look back      | Write 10 to 20 rules from past incidents. Run them over old merges        | At least one past clash is found, or stop here |
+| 1. Look back      | Write 10 to 20 rules from past incidents. Run `release history`           | At least one past clash is found, or stop here |
 | 2. Watch          | `mode: report`. It writes its answer and blocks nothing                   | Teams agree with 9 of 10 stops                 |
 | 3. Block          | `mode: block` for the rules with an owner                                 | No one has to go around it                     |
 | 4. Join the teams | Each team's part comes from its own site, so rules stay with their owners | Another group asks for it                      |
+
+`release history` gives the first answer in minutes: which past merges those rules would have stopped, and how long each took to put right. `release rehearse`
+then shows which rules have the least room, so the pilot starts with those.
 
 ## What it needs
 
 - **Integration:** a rules file, a workflow of about 15 lines, read access to code and to the list of pull requests.
 - **Infrastructure:** none of its own. It runs in the build you have, and pages are plain files.
 - **Data:** nothing leaves the build. No model is called, unless someone talks to the agents, who use the visitor's own key.
-- **Upkeep:** each rule needs an owner. A rule nobody keeps up will stop good work, and that is the main cost.
+- **Upkeep:** each rule needs an owner. A rule written once covers every region. A rule nobody keeps up will stop good work, and that is the main cost.
 
 ## What to measure
 

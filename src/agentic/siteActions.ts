@@ -22,7 +22,7 @@ import {
 import { madeUpDay, openJournal, tryRules } from './backtest';
 import { shown } from './court';
 import { recordedWhy } from './recorded';
-import { CHECK_RELEASE, checkTeamSites, listedPeers } from './releaseActions';
+import { CHECK_RELEASE, REHEARSE_RELEASE, checkTeamSites, listedPeers } from './releaseActions';
 import { session as visit, type Change, type CourtSession, type Filed, type Flip } from './session';
 import { butFor } from './why';
 
@@ -180,6 +180,7 @@ export function pageActions(session: CourtSession): ActionDefinition[] {
       execute: async (a: { id: string }) => entered(session, { kind: 'withdraw', id: a.id.trim() }),
     },
     CHECK_RELEASE,
+    REHEARSE_RELEASE,
     checkTeamSites(listedPeers),
   ];
 }

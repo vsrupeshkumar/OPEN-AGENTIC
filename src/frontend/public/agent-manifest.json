@@ -81,6 +81,7 @@
       "record_decision",
       "withdraw_decision",
       "check_release",
+      "rehearse_release",
       "check_team_sites"
     ]
   }

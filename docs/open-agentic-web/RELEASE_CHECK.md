@@ -44,11 +44,53 @@ This writes `contextcourt.release.json`. Say in it where each value stands and w
 | `release check --base main`                    | This branch against `main`                                           |
 | `release compose --base main a b c`            | Several branches together, before any is merged                      |
 | `release explain`, `repair`, `plan`            | Every number and source; ways to mend it; the order                  |
+| `release rehearse`                             | Where teams can clash unseen, before anyone has written a change     |
+| `release history --base main`                  | Which past merges today's rules would have stopped                   |
 | `release draft policy.md`                      | Rules read out of a written policy, as drafts, and what to ask about |
 | `release verify --out r.json`, `replay r.json` | A result anyone can work out again                                   |
 
 Add `--json` for a machine or `--markdown` for a comment. Exit: 0 clear, 2 stop, 3 a person has to look, 4 not checked, 1 could not run.
 **4 is not a pass.**
+
+### One rule for many regions
+
+```json
+{
+  "contextcourt": "release/1",
+  "each": { "region": "deploy/*/payments.yaml" },
+  "values": {
+    "payments.{region}.retention": { "read": "deploy/{region}/payments.yaml#dedup.retention", "owner": "Payments" },
+    "checkout.window": { "read": "services/checkout/app.json#retry.window", "owner": "Checkout" }
+  },
+  "rules": [{ "id": "DEDUP", "rule": "payments.{region}.retention >= checkout.window + 10s" }]
+}
+```
+
+- `each` is a list (`["eu", "us"]`), a path with one `*`, or `{ "in": "deploy/*", "but": ["shared"] }`. Region is only an example: shops, clusters and
+  customers work the same way, and one definition can use several.
+- The names are those on the base and in every branch being checked. A branch that adds a region is held to the rules with it.
+- An exception is written out in full. `payments.eu.retention`, or a rule called `DEDUP/eu`, stands in place of the general one there.
+- A rule may run over all of them, such as `sum(memory.*) <= cluster.memory`. If a branch removes a region that such a rule reads, the result is
+  UNCHECKED.
+- The same break in many regions is told once. `--json` holds every one.
+
+### Before anyone has written a change
+
+`release rehearse` makes up 2,000 releases from your own values. In each, two to four teams move one setting that a rule reads by an ordinary step, such
+as a fifth more. It shows the rules that broke although every change passed alone, each with an example, and how far values can move before a rule breaks.
+For a rule that is a plain sum, that room is worked out exactly.
+
+It shows what **can** happen, not how often it will. Nobody knows how often a team moves a setting. Give values an owner, or each counts as a team of its
+own. Exit: 0 it could be worked out, 2 a rule is broken already, 4 something is not known.
+
+### Over old merges
+
+`release history --base main` reads the last 500 commits on `main` that touched one of the files, and holds each to **today's** rules. For each that broke
+one it says whether both sides had been fine until they met, what it met, and when it was put right. It names commits, never people.
+
+- Where pull requests are squashed into one commit, Git does not keep the branch, so whether it was a clash is "not known".
+- A rule may not have been in force then. Read the list as "would be stopped today".
+- A value that stood in another file then is not known, and the result says which rules that touches.
 
 ### What it can read
 

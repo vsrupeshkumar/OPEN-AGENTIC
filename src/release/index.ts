@@ -19,7 +19,9 @@ export {
   type RuleSpec,
   type ValueSpec,
 } from './model';
+export { instantiate, mendEverywhere, type Each, type Everywhere, type Written } from './instances';
 export { planOrder, type Plan, type Step } from './order';
 export { replay, seal, type Sealed } from './record';
 export { applyRepair, repairsOf, type Move, type Repair, type Repairs } from './repair';
+export { rehearse, type Rehearsal, type Room, type Trap } from './rehearse';
 export { draftRule, readPolicy, type Policy, type Reading } from './policy';

@@ -1,0 +1,63 @@
+{
+  "accuracy": {
+    "seeds": [
+      200001,
+      203000
+    ],
+    "bad": {
+      "all": 2535,
+      "stopped": 2535
+    },
+    "good": {
+      "all": 465,
+      "stopped": 0
+    },
+    "instancesBroken": {
+      "all": 11861,
+      "named": 11861
+    },
+    "everywhere": {
+      "offered": 1429,
+      "mends": 1429,
+      "oneLessFails": 1429
+    },
+    "rehearsal": {
+      "shown": 1106,
+      "realClash": 1106,
+      "eachAloneFine": 1106
+    }
+  },
+  "machine": "4 x Intel(R) Xeon(R) Processor @ 2.30GHz, Node v22.24.0",
+  "scale": [
+    {
+      "regions": 10,
+      "composeMs": 160,
+      "rehearseMs": 172,
+      "historyMs": 165
+    },
+    {
+      "regions": 100,
+      "composeMs": 256,
+      "rehearseMs": 294,
+      "historyMs": 162
+    },
+    {
+      "regions": 500,
+      "composeMs": 795,
+      "rehearseMs": 881,
+      "historyMs": 236
+    },
+    {
+      "regions": 1000,
+      "composeMs": 1467,
+      "rehearseMs": 1557,
+      "historyMs": 267
+    },
+    {
+      "regions": 2000,
+      "composeMs": 4057,
+      "rehearseMs": 2768,
+      "historyMs": 352
+    }
+  ]
+}

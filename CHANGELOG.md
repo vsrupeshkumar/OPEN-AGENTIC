@@ -7,6 +7,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The newest section must match `package.json`; `tests/unit/release.test.ts` checks it, and
 `.github/workflows/release.yml` publishes a GitHub Release when a `vX.Y.Z` tag is pushed.
 
+## [0.24.0] - 2026-12-29
+
+### Added
+
+- **One rule for every region, shop or cluster.** `each` in the release file names them, or says which folders to find them in. One definition then
+  becomes a value and a rule for each. A branch that adds a region is held to the rules with it. The answer tells the same break once, and offers one
+  amount for all of them where one works.
+- **`release rehearse`**: ordinary releases made up from your own values, to show which rules teams can break together without any of them seeing it, and
+  how much room each rule has left. Agents, here and on other sites, can ask for it as `rehearse_release`.
+- **`release history`**: today's rules over what was merged before. It names the merges that broke one, those where both sides had been fine until they
+  met, and how long each took to put right.
+- `node scripts/demo-fleet.mjs` makes a repository with 40 regions and runs all three on it.
+
+### Changed
+
+- One change may set 10,000 values. It was 200.
+- Files are read through one Git process and not one for each, which makes large repositories much faster to check.
+
 ## [0.23.0] - 2026-12-24
 
 ### Added
@@ -492,6 +510,7 @@ The newest section must match `package.json`; `tests/unit/release.test.ts` check
 - Jira and Teamwork Graph adapters, Rovo agent, MCP tools.
 - Digest-chained audit ledger; labelled benchmark; tests and CI.
 
+[0.24.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/vsrupeshkumar/OPEN-AGENTIC/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/vsrupeshkumar/context-con/compare/v0.20.0...v0.21.0

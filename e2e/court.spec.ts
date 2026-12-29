@@ -11,7 +11,7 @@ test('the landing page leads to the court, and a plan is ruled on by hand', asyn
   await page.getByRole('link', { name: 'Ask the court' }).first().click();
   await expect(page).toHaveURL(/#\/app\/court$/);
   await expect(page.locator('#assistant-status')).toContainText('AI provider key');
-  await expect(page.getByText('9 website actions connected')).toBeVisible();
+  await expect(page.getByText('10 website actions connected')).toBeVisible();
   await page.getByRole('button', { name: 'Rule on it', exact: true }).click();
   const ruling = page.getByRole('status', { name: 'Latest ruling' });
   await expect(ruling).toContainText('Stop');

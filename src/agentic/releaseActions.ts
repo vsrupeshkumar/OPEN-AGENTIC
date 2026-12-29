@@ -15,8 +15,10 @@ import {
   type Setting,
 } from '../release/exchange';
 import { FORMAT, openRelease, type Raw, type Release, type ReleaseFile } from '../release/model';
+import { instantiate } from '../release/instances';
 import { planOrder } from '../release/order';
 import { seal } from '../release/record';
+import { rehearse } from '../release/rehearse';
 import { repairsOf, type Repair } from '../release/repair';
 import { bridgePeer } from './bridgePeer';
 import { object, text, type ActionDefinition, type Json } from './define';
@@ -182,6 +184,110 @@ export const CHECK_RELEASE: ActionDefinition = {
       rules: a.rules.map((r) => ({ id: r.id, rule: r.rule })),
       changes: a.changes.map((c) => ({ id: c.id, set: setOf(c.set) })),
     }),
+};
+
+/** The most values and rules one question may be written out to. */
+const AGENT_MOST = { values: 2000, rules: 1000 };
+/** Enough to find what clashes easily, and few enough that a page stays quick. */
+const MADE_UP = 600;
+export interface RehearseArgs {
+  values: Array<Setting & { team?: string }>;
+  rules: Array<{ id: string; rule: string }>;
+  each?: Array<{ name: string; names: string[] }>;
+}
+export const REHEARSE_RELEASE: ActionDefinition = {
+  name: 'rehearse_release',
+  description:
+    'Before anybody has written a change: make up hundreds of ordinary releases from these values, hold each to the rules, and say which rules teams can break together without any of them seeing it, with an example and how much room each rule has left. Shows what can happen, not how often. Not a model. Changes nothing and keeps nothing.',
+  effect: 'read',
+  inputSchema: object(
+    {
+      values: list(
+        'Every value the rules speak of, as it stands now, and the team that sets it.',
+        object(
+          {
+            name: text(
+              'Such as checkout.retry_window, or payments.{region}.keep for one in every region.',
+              200,
+            ),
+            value: text('Such as 30s, 5 GiB or true.', 500),
+            team: text('Who sets it. Values of one team are not moved at the same time.', 200),
+          },
+          ['name', 'value'],
+        ),
+        200,
+        1,
+      ),
+      rules: list(
+        'What must hold, in the rule language: "payments.{region}.keep >= checkout.retry + 10s".',
+        object({ id: text('A short id.', 120), rule: text('The rule.', 2000) }, ['id', 'rule']),
+        100,
+        1,
+      ),
+      each: list(
+        'The names to write a {placeholder} out for.',
+        object(
+          {
+            name: text('Such as region.', 60),
+            names: list('Such as eu and us.', text('One name.', 80), 100, 1),
+          },
+          ['name', 'names'],
+        ),
+        3,
+      ),
+    },
+    ['values', 'rules'],
+  ),
+  execute: async (a: RehearseArgs) => {
+    const bad = twice('values', a.values);
+    if (bad) return bad;
+    const each = Object.fromEntries((a.each ?? []).map((e) => [e.name, e.names]));
+    const w = instantiate(
+      {
+        contextcourt: FORMAT,
+        values: Object.fromEntries(
+          a.values.map((v) => [v.name, { value: raw(v.value), ...(v.team ? { owner: v.team } : {}) }]),
+        ),
+        rules: a.rules.map((r) => ({ id: r.id, rule: r.rule })),
+      },
+      each,
+      AGENT_MOST,
+    );
+    if (!w.ok) return { ok: false, reason: 'It cannot be read.', problems: w.problems.slice(0, 5) };
+    const o = openRelease({ ...w.written.file, changes: [] });
+    if (!o.ok) return { ok: false, reason: 'It cannot be read.', problems: o.problems.slice(0, 5) };
+    const r = rehearse(o.release, {
+      releases: MADE_UP,
+      nameOf: (id) => w.written.rules.get(id.replace(/#\d+$/, ''))?.of ?? id,
+    });
+    const shaky = r.room.filter((x) => x.now !== 'holds');
+    const left = [...o.release.unread.map((u) => u.why)];
+    return {
+      ok: true,
+      madeUp: r.releases,
+      brokeARule: r.broken,
+      thoughEachChangePassedAlone: r.unseen,
+      canClashUnseen: r.traps
+        .filter((t) => t.unseen)
+        .slice(0, 5)
+        .map((t) => ({ rule: t.rule, times: t.unseen, example: t.example! })) as unknown as Json,
+      leastRoomFirst: r.room
+        .filter((x) => x.together !== undefined)
+        .slice(0, 5)
+        .map((x) => ({
+          rule: x.rule,
+          teams: x.teams,
+          breaksIfOneTeamMovesPercent: x.alone!,
+          breaksIfAllMovePercent: x.together!,
+        })),
+      ...(shaky.length ? { alreadyBrokenOrNotKnown: shaky.slice(0, 5).map((x) => x.rule) } : {}),
+      ...(left.length ? { notRead: left.slice(0, 5) } : {}),
+      ...(r.unwatched.length ? { noRuleReads: r.unwatched.slice(0, 10) } : {}),
+      note: r.releases
+        ? 'These releases are made up. They show what can happen, not how often it will.'
+        : 'Nothing was tried: no rule given holds and can be worked out. It is not a pass.',
+    };
+  },
 };
 
 /** The sites to ask, as this page lists them. */

@@ -6,6 +6,7 @@ this page. All releases here are made up. None comes from a real company, and no
 ```bash
 npx vite-node benchmarks/release/bench.ts            # accuracy.json, scale.json
 npx vite-node benchmarks/release/policy-measure.ts   # policy-results.json
+npx vite-node benchmarks/release/fleet.ts            # fleet.json
 node benchmarks/release/browser.mjs                  # browser.json; its first lines say what has to be running
 ```
 
@@ -60,6 +61,34 @@ and the outcomes are the same as working all of them out.
 In a real browser, asking three sites on three origins (20 first visits, nothing cached): **1.1 s** from the first byte of the page to the
 verdict, the repairs and the owners' answers (95th percentile 1.1 s). One question to one site takes 145 ms (197 ms). All of it runs on one machine,
 so a real network adds its own time.
+
+## One rule for many regions
+
+Measured on 29 December 2026, on a 4-core cloud machine (Intel Xeon, 2.30 GHz, Node 22). [`fleet.ts`](fleet.ts) makes 3,000 releases with one rule for 2 to 9
+regions, some with an exception of their own. It works out the right answers in plain numbers, without the engine's code.
+
+| Held against those answers                                           |                 |
+| -------------------------------------------------------------------- | --------------- |
+| Bad releases stopped                                                 | 2,535 / 2,535   |
+| Good releases stopped                                                | 0 / 465         |
+| Broken regions named                                                 | 11,861 / 11,861 |
+| "The same everywhere" repairs that mend every region                 | 1,429 / 1,429   |
+| The same with one second less, which must fail                       | 1,429 / 1,429   |
+| Clashes a rehearsal showed that are real, with each change fine alone | 1,106 / 1,106   |
+
+These releases all have one kind of rule, so this tests the writing out and not the rule language. That is what the first table is for.
+
+The whole command, from starting Node to the answer, in a repository with one file for each region. Median of three, in milliseconds:
+
+| Regions | Three branches together | Rehearse | Four old commits |
+| ------- | ----------------------- | -------- | ---------------- |
+| 10      | 160                     | 172      | 165              |
+| 100     | 256                     | 294      | 162              |
+| 500     | 795                     | 881      | 236              |
+| 1,000   | 1,467                   | 1,557    | 267              |
+| 2,000   | 4,057                   | 2,768    | 352              |
+
+No real company's history was looked at. The history in the demonstration is made up.
 
 ## Does it read policy sentences?
 

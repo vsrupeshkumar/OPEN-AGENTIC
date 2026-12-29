@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bridgeActions } from '../../src/agentic/bridgeActions';
-import { CHECK_RELEASE, checkTeamSites, type ReleaseArgs } from '../../src/agentic/releaseActions';
+import {
+  CHECK_RELEASE,
+  checkTeamSites,
+  REHEARSE_RELEASE,
+  type ReleaseArgs,
+} from '../../src/agentic/releaseActions';
 import { teamActions } from '../../src/agentic/teamSite';
 import type { Peer, TeamFile } from '../../src/release/exchange';
 
@@ -144,5 +149,64 @@ describe('check_team_sites', () => {
         why: 'Nothing answers at this address.',
       }),
     );
+  });
+});
+
+describe('rehearse_release', () => {
+  const ask = {
+    values: [
+      { name: 'pay.{region}.keep', value: '120s', team: 'Payments' },
+      { name: 'shop.window', value: '40s', team: 'Checkout' },
+      { name: 'queue.delay', value: '20s', team: 'Messages' },
+      { name: 'spare', value: '1' },
+    ],
+    rules: [{ id: 'KEEP', rule: 'pay.{region}.keep >= shop.window + queue.delay + 10s' }],
+    each: [{ name: 'region', names: ['eu', 'us'] }],
+  };
+  it('names what can clash, with an example that check_release agrees with', async () => {
+    const r = (await run(REHEARSE_RELEASE, ask)) as unknown as {
+      canClashUnseen: Array<{
+        rule: string;
+        example: { moves: Array<{ key: string; to: string; team: string }> };
+      }>;
+    };
+    expect(r).toMatchObject({ ok: true, madeUp: 600, noRuleReads: ['spare'] });
+    const [t] = r.canClashUnseen;
+    expect(t!.rule).toBe('KEEP');
+    const again = await run(CHECK_RELEASE, {
+      values: [
+        { name: 'pay.eu.keep', value: '120s' },
+        { name: 'pay.us.keep', value: '120s' },
+        ...ask.values.slice(1, 3).map(({ name, value }) => ({ name, value })),
+      ],
+      rules: ['eu', 'us'].map((x) => ({ id: x, rule: ask.rules[0]!.rule.replace('{region}', x) })),
+      changes: t!.example.moves.map((m) => ({ id: m.team, set: [{ name: m.key, value: m.to }] })),
+    });
+    expect(again.verdict).toBe('STOP');
+    expect(Object.values(again.eachAlone as unknown as object).every((v) => v === 'CLEAR')).toBe(true);
+  });
+  it('is not a pass when nothing could be tried, and refuses a question that is too large', async () => {
+    const none = await run(REHEARSE_RELEASE, {
+      ...ask,
+      values: ask.values.map((v) => (v.name === 'queue.delay' ? { ...v, value: '500s' } : v)),
+    });
+    expect(none).toMatchObject({ madeUp: 0, alreadyBrokenOrNotKnown: ['KEEP/eu'] });
+    expect(String(none.note)).toContain('not a pass');
+    const names = Array.from({ length: 100 }, (_, i) => `n${i}`);
+    const big = await run(REHEARSE_RELEASE, {
+      ...ask,
+      values: [{ name: '{a}.{b}', value: '1' }],
+      each: [
+        { name: 'a', names },
+        { name: 'b', names },
+      ],
+    });
+    expect(big).toMatchObject({ ok: false });
+  });
+  it('is shared with other sites, as a read', () => {
+    expect(bridgeActions().find((a) => a.name === 'rehearse_release')).toMatchObject({
+      effect: 'read',
+      availability: 'bridge',
+    });
   });
 });
