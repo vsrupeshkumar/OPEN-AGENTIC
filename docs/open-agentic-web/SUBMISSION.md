@@ -60,6 +60,7 @@ UNCHECKED is never shown as a pass. If one site is down, the answer is "not chec
 - `contextcourt-release.js`: the engine as one file, and `team-site.js`, which makes a team's page answer other sites
 - [Three sample agentic sites](../../sites) to copy
 - [A command line and a GitHub Action](RELEASE_CHECK.md)
+- **One rule for hundreds of regions, a rehearsal of changes nobody has written yet, and old merges held to today's rules**: `node scripts/demo-fleet.mjs` shows all three
 - [`court-gate.js`](COURT_GATE.md): holds another agentic site's irreversible actions to that site's own rules, and shows the whole of a message before it leaves
 
 ## Who it is for
@@ -71,7 +72,7 @@ blocked. [What exists already, and what this adds](RESEARCH.md).
 
 The project existed before the period opened on 11 November 2026: its first commit is dated 27 October 2026. Everything for this challenge was made in the period.
 Version 0.22.0 added the agent network, the browser runtime, the court page and the bridge. Version 0.23.0 added the release check, the three team sites, the exchange, the
-command line and Action for releases, the formats and the policy reader. The [changelog](../../CHANGELOG.md) lists all of it. An earlier part of the project was entered in ContextCon
+command line and Action for releases, the formats and the policy reader. Version 0.24.0 added one rule for many regions, the rehearsal and the look back over old merges. The [changelog](../../CHANGELOG.md) lists all of it. An earlier part of the project was entered in ContextCon
 2026–27, and is described in [its own submission](../contextcon/SUBMISSION.md).
 
 ## Limits

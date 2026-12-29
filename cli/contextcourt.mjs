@@ -12061,7 +12061,7 @@ async function answerMcp(o, message) {
 			capabilities: { tools: {} },
 			serverInfo: {
 				name: "contextcourt",
-				version: "0.23.0"
+				version: "0.24.0"
 			}
 		});
 		case "ping": return reply({});
@@ -13078,7 +13078,7 @@ var LIMITS = {
 	rules: 2e5,
 	changes: 2e3,
 	text: 2e3,
-	sets: 200
+	sets: 1e4
 };
 var NAME = /^[A-Za-z_]\w*(?:[./-]\w+)*$/;
 var ID = /^[\w.:@/#-]{1,120}$/;
@@ -13647,7 +13647,7 @@ function implied(broken) {
 	}
 	return out;
 }
-var some = (xs) => xs.length > 4 ? `${xs.slice(0, 4).join(", ")} and ${xs.length - 4} more` : xs.join(", ");
+var some$1 = (xs) => xs.length > 4 ? `${xs.slice(0, 4).join(", ")} and ${xs.length - 4} more` : xs.join(", ");
 /** What a result takes as given, for whoever acts on it. */
 function assumptions(release, on) {
 	const sourced = new Set(on.flatMap((c) => c.spec.source ? [...c.set.keys()] : []));
@@ -13656,8 +13656,8 @@ function assumptions(release, on) {
 	const read = [...new Set(atoms.filter((a) => a.rule.confirmed === false).map((a) => a.rule.id))];
 	return [
 		"Each value is what its file or site says. Whether the running systems have it was not looked at.",
-		...bare.length ? [`No source is given for ${some(bare)}.`] : [],
-		...read.length ? [`No person has agreed to how ${some(read)} was read from prose.`] : []
+		...bare.length ? [`No source is given for ${some$1(bare)}.`] : [],
+		...read.length ? [`No person has agreed to how ${some$1(read)} was read from prose.`] : []
 	];
 }
 /** Hold a release, or some of its changes, against every rule in force. */
@@ -13703,7 +13703,7 @@ function checkRelease(release, on = release.changes, opts = {}) {
 			unknown.push({
 				rule: a.id,
 				missing,
-				why: r.why ?? `Not known: ${some(missing)}.`
+				why: r.why ?? `Not known: ${some$1(missing)}.`
 			});
 		}
 	}
@@ -14481,6 +14481,434 @@ function kept(release, over) {
 		sum += Math.max(0, Math.min(1, toNumber(div(sub(got, was), sub(want, was)))));
 	}
 	return n ? sum / n : 1;
+}
+// src/release/rehearse.ts
+/**
+* Where the next clash is likely to come from, before anybody has written a
+* change. Made-up releases are generated from a release's own values: a few
+* teams each move a setting that a rule reads, by an ordinary step. Each one is
+* then checked like a real one.
+*
+* The same seed always gives the same releases. They say which rules teams can
+* break together without any of them seeing it. They do not say how often that
+* will happen: nobody knows how often a team moves a setting.
+*/
+/** mulberry32: small, and the same everywhere. */
+function random(seed) {
+	let a = seed >>> 0;
+	return () => {
+		a = a + 0x6d2b79f5 >>> 0;
+		let t = Math.imul(a ^ a >>> 15, 1 | a);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+/** The steps people take: a tenth, a fifth, a quarter, a half, and twice or half as much. */
+var STEPS = [
+	rat(9n, 10n),
+	rat(11n, 10n),
+	rat(4n, 5n),
+	rat(6n, 5n),
+	rat(3n, 4n),
+	rat(5n, 4n),
+	rat(1n, 2n),
+	rat(3n, 2n),
+	rat(2n)
+];
+var teamOf = (r, k) => {
+	const s = r.known.get(k).spec;
+	return s.owner ?? s.service ?? k;
+};
+/** The room of one rule that is a plain sum, worked out and not sampled. */
+function roomOf(release, a) {
+	const get = stateWith(release, []);
+	const on = tryAtom(a, get).on;
+	const movable = a.refs.filter((k) => !release.known.get(k).spec.fixed);
+	const base = {
+		rule: a.id,
+		...a.rule.owner ? { owner: a.rule.owner } : {},
+		now: on === void 0 ? "not known" : on ? "holds" : "broken",
+		teams: [...new Set(movable.map((k) => teamOf(release, k)))].sort()
+	};
+	if (!a.slack || on !== true) return base;
+	let left = a.slack.sum.plus;
+	const pull = [];
+	const by = /* @__PURE__ */ new Map();
+	for (const [k, c] of a.slack.sum.of) {
+		const v = get(k);
+		if (v?.t !== "amount") return base;
+		const part = mul(v.q, c);
+		left = add(left, part);
+		if (release.known.get(k).spec.fixed || part.n === 0n) continue;
+		const size = part.n < 0n ? neg(part) : part;
+		pull.push(size);
+		by.set(teamOf(release, k), add(by.get(teamOf(release, k)) ?? ZERO, size));
+	}
+	if (!pull.length) return base;
+	const percent = (x) => Math.round(toNumber(div(left, x)) * 1e3) / 10;
+	const most = [...by.values()].reduce((x, y) => cmp(x, y) > 0 ? x : y);
+	return {
+		...base,
+		teams: [...by.keys()].sort(),
+		alone: percent(most),
+		together: percent(pull.reduce(add))
+	};
+}
+/** An ordinary step from one value, or null when there is none to take. */
+function step(release, key, pick) {
+	const { spec, value, unit } = release.known.get(key);
+	if (!value || spec.fixed) return null;
+	if (spec.one_of?.length) {
+		const v = readValue(spec.one_of[Math.floor(pick() * spec.one_of.length)], spec.unit);
+		return v && words(v) !== words(value) ? {
+			v,
+			size: 1
+		} : null;
+	}
+	if (value.t === "switch") return {
+		v: {
+			t: "switch",
+			on: !value.on
+		},
+		size: 1
+	};
+	if (value.t !== "amount" || value.q.n === 0n) return null;
+	const by = STEPS[Math.floor(pick() * STEPS.length)];
+	let q = mul(value.q, by);
+	const one = readValue(1, unit);
+	const size = one?.t === "amount" && one.dim === value.dim ? one.q : rat(1n);
+	if (div(value.q, size).d === 1n) {
+		const x = div(q, size);
+		if (x.d !== 1n) q = mul(rat((x.n * 2n + x.d) / (x.d * 2n)), size);
+	}
+	for (const [edge, over] of [[spec.min, -1], [spec.max, 1]]) {
+		const e = edge === void 0 ? null : readValue(edge, spec.unit);
+		if (e?.t === "amount" && Math.sign(cmp(q, e.q)) === over) q = e.q;
+	}
+	if (cmp(q, value.q) === 0) return null;
+	return {
+		v: {
+			t: "amount",
+			q,
+			dim: value.dim
+		},
+		size: Math.abs(toNumber(by) - 1)
+	};
+}
+/** Of the instances of one definition that stand alike, the one with the least room. */
+function tightest(all, nameOf) {
+	const out = /* @__PURE__ */ new Map();
+	for (const r of all) {
+		const name = nameOf(r.rule);
+		if (name === r.rule) {
+			out.set(r.rule, r);
+			continue;
+		}
+		const key = `${name} ${r.now}`;
+		const was = out.get(key);
+		const n = (was?.instances ?? 0) + 1;
+		out.set(key, was && (was.together ?? 1e400) <= (r.together ?? 1e400) ? {
+			...was,
+			instances: n
+		} : {
+			...r,
+			instances: n
+		});
+	}
+	return [...out.values()];
+}
+function rehearse(release, o = {}) {
+	const nameOf = o.nameOf ?? ((s) => s);
+	const seed = o.seed ?? 1;
+	const runs = Math.max(0, Math.min(1e5, Math.floor(o.releases ?? 2e3)));
+	const pick = random(seed);
+	const base = stateWith(release, []);
+	const live = release.atoms.filter((a) => a.refs.length && tryAtom(a, base).on === true);
+	const traps = /* @__PURE__ */ new Map();
+	let [broken, unseen] = [0, 0];
+	for (let i = 0; i < runs && live.length; i++) {
+		const keys = [...live[Math.floor(pick() * live.length)].refs];
+		const moved = /* @__PURE__ */ new Map();
+		const want = 2 + Math.floor(pick() * 3);
+		while (keys.length && moved.size < want) {
+			const [key] = keys.splice(Math.floor(pick() * keys.length), 1);
+			const team = teamOf(release, key);
+			if (moved.has(team)) continue;
+			const s = step(release, key, pick);
+			if (s) moved.set(team, {
+				key,
+				...s
+			});
+		}
+		const changes = [...moved].map(([team, m]) => ({
+			spec: {
+				id: team,
+				set: {}
+			},
+			set: /* @__PURE__ */ new Map([[m.key, m.v]]),
+			requires: null,
+			ensures: null
+		}));
+		const get = stateWith(release, changes);
+		const near = touched(release, changes.flatMap((c) => [...c.set.keys()])).map((n) => release.atoms[n]);
+		const fails = near.filter((x) => tryAtom(x, base).on === true && tryAtom(x, get).on === false);
+		if (!fails.length) continue;
+		broken++;
+		const seen = changes.some((c) => {
+			const alone = stateWith(release, [c]);
+			return near.some((x) => tryAtom(x, base).on === true && tryAtom(x, alone).on === false);
+		});
+		if (!seen) unseen++;
+		const size = Math.max(...[...moved.values()].map((m) => m.size)) + changes.length / 100;
+		for (const f of new Map(fails.map((x) => [nameOf(x.id), x])).values()) {
+			const name = nameOf(f.id);
+			const t = traps.get(name) ?? {
+				rule: name,
+				...f.rule.owner ? { owner: f.rule.owner } : {},
+				broken: 0,
+				unseen: 0,
+				size: 1e400
+			};
+			t.broken++;
+			if (!seen) {
+				t.unseen++;
+				if (size < t.size) {
+					const [c] = conflictsOf(release, f, changes, 2e3).conflicts;
+					const part = c?.changes.length ? changes.filter((x) => c.changes.includes(x.spec.id)) : changes;
+					t.size = size;
+					t.example = {
+						moves: part.map((x) => {
+							const m = moved.get(x.spec.id);
+							const { unit } = release.known.get(m.key);
+							return {
+								key: m.key,
+								from: words(base(m.key), unit),
+								to: words(m.v, unit),
+								team: x.spec.id
+							};
+						}),
+						worked: workedOut(release, f, stateWith(release, part)).worked
+					};
+				}
+			}
+			traps.set(name, t);
+		}
+	}
+	return {
+		seed,
+		releases: live.length ? runs : 0,
+		broken,
+		unseen,
+		traps: [...traps.values()].sort((x, y) => y.unseen - x.unseen || y.broken - x.broken || (x.rule < y.rule ? -1 : 1)).map(({ size: _, ...t }) => t),
+		room: tightest(release.atoms.map((a) => roomOf(release, a)), nameOf).sort((x, y) => (x.together ?? 1e400) - (y.together ?? 1e400)),
+		unwatched: [...release.known.keys()].filter((k) => !release.readers.get(k)?.length)
+	};
+}
+// src/release/instances.ts
+/**
+* One definition, many instances. A file that says `payments.{region}.keep`
+* and lists its regions becomes one value and one rule for each of them, in the
+* plain release/1 the engine reads.
+*
+* Nothing here decides anything. It only writes out what the file says, so a
+* result is worked out, sealed and replayed on the whole, written-out release.
+*/
+var PLACEHOLDER = /^[A-Za-z]\w*$/;
+var INSTANCE = /^\w+(?:-\w+)*$/;
+var isInstance = (x) => typeof x === "string" && x.length <= 80 && INSTANCE.test(x);
+/** Write a file out. One without `each` comes back as it is. */
+function instantiate(raw, each = {}, most = LIMITS) {
+	const problems = [];
+	const bad = (at, why) => {
+		if (problems.length < 50) problems.push({
+			at,
+			why
+		});
+	};
+	const rest = { ...raw };
+	delete rest.each;
+	const names = Object.keys(each);
+	for (const [k, list] of Object.entries(each)) {
+		if (!PLACEHOLDER.test(k)) bad(`each.${k}`, "A placeholder is one word, such as region.");
+		if (!list.length) bad(`each.${k}`, "It has no names, so nothing would be checked.");
+		const odd = list.find((x) => !isInstance(x));
+		if (odd !== void 0) bad(`each.${k}`, `${String(odd).slice(0, 80)} is not a name. Use letters, digits, _ and -.`);
+		if (new Set(list).size !== list.length) bad(`each.${k}`, "A name is in it twice.");
+	}
+	const values = {};
+	const out = {
+		file: {
+			...rest,
+			values,
+			rules: []
+		},
+		rules: /* @__PURE__ */ new Map(),
+		values: /* @__PURE__ */ new Map()
+	};
+	if (!names.length) return problems.length ? {
+		ok: false,
+		problems
+	} : {
+		ok: true,
+		written: {
+			...out,
+			file: rest
+		}
+	};
+	if (problems.length) return {
+		ok: false,
+		problems
+	};
+	const holes = new RegExp(`\\{(${names.join("|")})\\}`, "g");
+	const used = (s) => names.filter((n) => s.includes(`{${n}}`));
+	const fill = (s, at) => s.replace(holes, (whole, n) => at[n] ?? whole);
+	const deep = (x, at) => typeof x === "string" ? fill(x, at) : Array.isArray(x) ? x.map((y) => deep(y, at)) : typeof x === "object" && x !== null ? Object.fromEntries(Object.entries(x).map(([k, v]) => [fill(k, at), deep(v, at)])) : x;
+	/** Every way to fill these placeholders, in the order the names are listed. */
+	const ways = (ns) => ns.reduce((acc, n) => acc.flatMap((a) => each[n].map((v) => ({
+		...a,
+		[n]: v
+	}))), [{}]);
+	const count = (ns) => ns.reduce((n, k) => n * each[k].length, 1);
+	/** Too many is said before any of them is written. */
+	let [nv, nr] = [0, 0];
+	for (const k of Object.keys(raw.values)) nv += count(used(k));
+	for (const r of raw.rules) nr += count(used(`${r.id} ${r.rule}`));
+	if (nv > most.values) bad("values", `That makes ${nv} values. At most ${most.values}.`);
+	if (nr > most.rules) bad("rules", `That makes ${nr} rules. At most ${most.rules}.`);
+	if (problems.length) return {
+		ok: false,
+		problems
+	};
+	const own = new Set(Object.keys(raw.values).filter((k) => !used(k).length));
+	for (const [key, v] of Object.entries(raw.values)) {
+		const ns = used(key);
+		const astray = used(JSON.stringify(v)).find((n) => !ns.includes(n));
+		if (astray) bad(`values.${key}`, `It uses {${astray}}, and its name does not. They would all have one name.`);
+		else if (!ns.length) values[key] = v;
+		else for (const at of ways(ns)) {
+			const k = fill(key, at);
+			if (own.has(k)) continue;
+			if (Object.hasOwn(values, k)) bad(`values.${key}`, `${k} is written by two definitions.`);
+			values[k] = deep(v, at);
+			out.values.set(k, {
+				of: key,
+				in: Object.values(at).join(", "),
+				at
+			});
+		}
+	}
+	const kept = new Set(raw.rules.filter((r) => !used(`${r.id} ${r.rule}`).length).map((r) => r.id));
+	for (const [i, r] of raw.rules.entries()) {
+		const ns = used(`${r.id} ${r.rule}`);
+		const astray = used(JSON.stringify(r)).find((n) => !ns.includes(n));
+		if (astray) bad(`rules[${i}]`, `It uses {${astray}}, and what must hold does not.`);
+		else if (!ns.length) out.file.rules.push(r);
+		else for (const at of ways(ns)) {
+			const loose = ns.filter((n) => !r.id.includes(`{${n}}`)).map((n) => at[n]);
+			const id = [fill(r.id, at), ...loose].join("/");
+			if (kept.has(id)) continue;
+			if (out.rules.has(id)) bad(`rules[${i}].id`, `${id} is written by two definitions.`);
+			out.file.rules.push({
+				...deep(r, at),
+				id
+			});
+			out.rules.set(id, {
+				of: r.id,
+				in: Object.values(at).join(", "),
+				at
+			});
+		}
+	}
+	if (raw.changes) out.file.changes = raw.changes.map((c, i) => {
+		if (used(c.id).length) bad(`changes[${i}].id`, "A change is one change, for all the names it sets.");
+		const set = {};
+		for (const [k, v] of Object.entries(c.set ?? {})) for (const at of ways(used(k))) if (!(used(k).length && Object.hasOwn(c.set, fill(k, at)))) set[fill(k, at)] = typeof v === "string" ? fill(v, at) : v;
+		return {
+			...c,
+			set
+		};
+	});
+	return problems.length ? {
+		ok: false,
+		problems
+	} : {
+		ok: true,
+		written: out
+	};
+}
+/**
+* One amount for all instances of a value that mends every broken rule at once.
+* For a plain sum the amount each instance needs is exact, so the strictest of
+* them is the least that works. It is offered only when every rule then holds.
+*/
+function mendEverywhere(release, values) {
+	const get = stateWith(release, release.changes);
+	const bad = release.atoms.filter((a) => tryAtom(a, get).on === false);
+	if (!bad.length || bad.some((a) => !a.slack)) return [];
+	const families = /* @__PURE__ */ new Map();
+	for (const a of bad) {
+		let s = a.slack.sum.plus;
+		for (const [k, c] of a.slack.sum.of) {
+			const v = get(k);
+			if (v?.t !== "amount") return [];
+			s = add(s, mul(v.q, c));
+		}
+		for (const [k, c] of a.slack.sum.of) {
+			const f = values.get(k);
+			const known = release.known.get(k);
+			const v = get(k);
+			if (!f || known.spec.fixed || a.slack.strict || v.t !== "amount") continue;
+			const need = add(v.q, neg(div(s, c)));
+			const family = families.get(f.of) ?? /* @__PURE__ */ new Map();
+			const was = family.get(k);
+			const up = c.n > 0n;
+			if (!was || (up ? cmp(need, was.v) > 0 : cmp(need, was.v) < 0)) family.set(k, {
+				v: need,
+				up,
+				dim: v
+			});
+			families.set(f.of, family);
+		}
+	}
+	const out = [];
+	for (const [value, needs] of families) {
+		if (needs.size < 2) continue;
+		const list = [...needs.values()];
+		if (list.some((x) => x.up !== list[0].up)) continue;
+		const up = list[0].up;
+		let q = list.map((x) => x.v).reduce((a, b) => up === cmp(a, b) > 0 ? a : b);
+		const specs = [...needs.keys()].map((k) => release.known.get(k));
+		const limit = (k, x) => {
+			const v = readValue(k.spec[x], k.unit);
+			return v?.t === "amount" ? v.q : null;
+		};
+		const step = specs.map((k) => limit(k, "step")).find((x) => x);
+		if (step && step.n > 0n) q = toStep(q, step, up);
+		if (specs.some((k) => k.spec.one_of)) continue;
+		const outside = (k) => {
+			const [min, max] = [limit(k, "min"), limit(k, "max")];
+			return min ? cmp(q, min) < 0 || !!max && cmp(q, max) > 0 : q.n < 0n || !!max && cmp(q, max) > 0;
+		};
+		if (specs.some(outside)) continue;
+		const to = {
+			...list[0].dim,
+			q
+		};
+		delete to.as;
+		const over = new Map([...needs.keys()].map((k) => [k, to]));
+		if (checkRelease(release, release.changes, {
+			over,
+			explain: false
+		}).verdict !== "CLEAR") continue;
+		const first = release.known.get([...needs.keys()][0]);
+		out.push({
+			value,
+			to: String(rawLike(to, first.spec.value, first.unit)),
+			in: [...needs.keys()].map((k) => values.get(k).in),
+			teams: [...new Set([...needs.keys()].flatMap((k) => release.known.get(k).spec.owner ?? []))].sort()
+		});
+	}
+	return out;
 }
 // src/release/payments.ts
 var PAYMENTS = {
@@ -15453,7 +15881,7 @@ function commitRule(s, sentence) {
 	return null;
 }
 var sameRule = (a, b) => a.kind === b.kind && a.target.toLowerCase() === b.target.toLowerCase();
-function rulesIn(file, markdown) {
+function rulesIn$1(file, markdown) {
 	const read = [];
 	const unread = [];
 	const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
@@ -22432,6 +22860,45 @@ function branchOf(s) {
 		ref
 	};
 }
+/** What `each` says, read once: a list as it is, or how to find the names among the paths of a commit. */
+function globsOf(each) {
+	if (each === void 0) return {};
+	if (typeof each !== "object" || each === null || Array.isArray(each)) throw new Error("each: Write it as { \"region\": [\"eu\", \"us\"] } or { \"region\": \"deploy/*/app.yaml\" }.");
+	return Object.fromEntries(Object.entries(each).map(([k, v]) => {
+		const at = `each.${k}`;
+		if (!PLACEHOLDER.test(k)) throw new Error(`${at}: A placeholder is one word, such as region.`);
+		if (Array.isArray(v)) return [k, v];
+		const o = typeof v === "string" ? { in: v } : v;
+		const but = o?.but ?? [];
+		if (typeof o?.in !== "string" || o.in.split("*").length !== 2 || !Array.isArray(but)) throw new Error(`${at}: Write a list of names, or a path with one * in it, such as deploy/*/app.yaml.`);
+		const parts = posix.normalize(o.in).split("/");
+		const star = parts.findIndex((x) => x.includes("*"));
+		const [head, tail] = parts[star].split("*");
+		return [k, (paths) => {
+			const names = /* @__PURE__ */ new Set();
+			for (const p of paths) {
+				const at = p.split("/");
+				const x = at[star];
+				if (!x || at.length < parts.length || parts.some((y, i) => i !== star && y !== at[i])) continue;
+				if (x.length > head.length + tail.length && x.startsWith(head) && x.endsWith(tail)) names.add(x.slice(head.length, x.length - tail.length));
+			}
+			return [...names].filter((n) => !but.includes(n)).sort();
+		}];
+	}));
+}
+/** Every path in one commit, or in the working tree with what is not committed yet. */
+var pathsAt = async (root, sha) => (sha === null ? await git$2(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard") : await git$2(root, "ls-tree", "-r", "-z", "--name-only", sha)).split("\0").filter(Boolean);
+var namesIn = (globs, paths, odd) => Object.fromEntries(Object.entries(globs).map(([k, g]) => {
+	if (typeof g !== "function") return [k, g];
+	const [fit, not] = [[], []];
+	for (const n of g(paths)) (isInstance(n) ? fit : not).push(n);
+	odd?.push(...not.map((n) => `${k} “${n.slice(0, 80)}”`));
+	return [k, fit];
+}));
+async function eachAt(root, globs, sha, odd) {
+	return namesIn(globs, Object.values(globs).some((g) => typeof g === "function") ? await pathsAt(root, sha) : [], odd);
+}
+var allOf = (list) => Object.fromEntries(Object.keys(list[0] ?? {}).map((k) => [k, [...new Set(list.flatMap((e) => e[k] ?? []))]]));
 var commit$1 = async (dir, ref) => {
 	try {
 		return (await git$2(dir, "rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`)).trim();
@@ -22439,9 +22906,49 @@ var commit$1 = async (dir, ref) => {
 		throw new Error(`Git knows no ${ref} here. Fetch it first.`);
 	}
 };
+/**
+* Many files of one commit out of a single Git process. One process for each
+* file is what takes the time where a rule is written for hundreds of regions.
+*/
+async function blobs(root, names) {
+	const ask = names.map((x) => /[\r\n]/.test(x) ? "HEAD:" : x);
+	if (!ask.length) return [];
+	const all = await new Promise((done, fail) => {
+		const p = spawn("git", ["cat-file", "--batch"], {
+			cwd: root,
+			stdio: [
+				"pipe",
+				"pipe",
+				"ignore"
+			]
+		});
+		const parts = [];
+		p.stdout.on("data", (x) => parts.push(x));
+		p.on("error", fail);
+		p.on("close", (code) => code === 0 ? done(Buffer.concat(parts)) : fail(/* @__PURE__ */ new Error("Git could not read the files.")));
+		p.stdin.on("error", () => {});
+		p.stdin.end(`${ask.join("\n")}\n`);
+	});
+	let at = 0;
+	return ask.map(() => {
+		const end = all.indexOf(10, at);
+		const head = all.toString("utf8", at, end);
+		at = end + 1;
+		const m = /^[0-9a-f]+ (\w+) (\d+)$/.exec(head);
+		if (!m) return null;
+		const text = m[1] === "blob" ? all.toString("utf8", at, at + Number(m[2])) : null;
+		at += Number(m[2]) + 1;
+		return text;
+	});
+}
 /** Files as they are in one commit, or in the working tree. */
-function filesAt(root, sha) {
+function filesAt(root, sha, ahead = []) {
 	const seen = /* @__PURE__ */ new Map();
+	if (sha !== null && ahead.length > 1) {
+		const paths = [...new Set(ahead.map((p) => posix.normalize(p)))].filter((p) => !p.startsWith("../") && !p.startsWith("/") && p !== "..");
+		const got = blobs(root, paths.map((p) => `${sha}:${p}`));
+		paths.forEach((p, i) => seen.set(p, got.then((x) => x[i], () => null)));
+	}
 	return (path) => {
 		const p = posix.normalize(path);
 		if (p.startsWith("../") || p.startsWith("/") || p === "..") return Promise.reject(/* @__PURE__ */ new Error(`${path} is outside the repository.`));
@@ -22538,26 +23045,64 @@ async function assemble(o) {
 	}
 	const raw = parseRelease(found.path, found.text);
 	if (typeof raw !== "object" || raw === null || typeof raw.values !== "object") throw new Error(`${found.path} is not a release file.`);
-	const spec = raw;
+	const written = raw;
+	const globs = globsOf(written.each);
+	const names = /* @__PURE__ */ new Map();
+	const odd = /* @__PURE__ */ new Map();
+	for (const sha of /* @__PURE__ */ new Set([
+		base,
+		found.from,
+		...heads.map((h) => h.sha)
+	])) {
+		const not = [];
+		names.set(sha, await eachAt(root, globs, sha, not));
+		odd.set(sha, not);
+	}
+	const each = allOf([...names.values()]);
+	const whole = (f) => {
+		if (!Array.isArray(f.rules)) throw new Error("rules: This has to be a list of rules.");
+		const w = instantiate(f, each);
+		if (!w.ok) throw new Error(w.problems.map((p) => `${p.at}: ${p.why}`).join("\n"));
+		return {
+			...w.written.file,
+			from: {
+				rules: w.written.rules,
+				values: w.written.values
+			}
+		};
+	};
+	const { from: instances, ...spec } = whole(written);
 	const wrong = placeProblems(spec);
 	if (wrong.length) throw new Error(wrong.map((p) => `${p.at}: ${p.why}`).join("\n"));
+	/** Whether the region, shop or cluster that a value is for exists in a commit. */
+	const exists = (key, sha) => {
+		const at = instances.values.get(key)?.at;
+		const there = names.get(sha);
+		return !at || !there || Object.entries(at).every(([k, n]) => there[k]?.includes(n) ?? true);
+	};
 	/** The release file as it is somewhere else: absent, or not to be read, or its values and rules. */
+	const texts = /* @__PURE__ */ new Map([[found.from, rulesIn(written)]]);
 	const fileAt = async (sha) => {
 		if (sha === found.from) return spec;
 		const text = await filesAt(root, sha)(found.path);
 		if (text === null) return "none";
 		try {
 			const f = parseRelease(found.path, text);
-			return typeof f?.values === "object" && f.values !== null && !placeProblems(f).length ? f : "broken";
+			if (typeof f?.values !== "object" || f.values === null) return "broken";
+			texts.set(sha, rulesIn(f));
+			const w = whole(f);
+			return placeProblems(w).length ? "broken" : w;
 		} catch {
 			return "broken";
 		}
 	};
 	const unread = [];
+	const lately = /* @__PURE__ */ new Map();
 	const all = async (sha, name, there) => {
-		const read = filesAt(root, sha);
+		const read = filesAt(root, sha, Object.entries(spec.values).flatMap(([k, v]) => v.read !== void 0 && exists(k, sha) ? [splitRead(v.read).path] : []));
 		const out = /* @__PURE__ */ new Map();
 		for (const [key, v] of Object.entries(spec.values)) {
+			if (!exists(key, sha)) continue;
 			let at = v;
 			if (v.read === void 0) {
 				if (v.value === void 0 || there === "none") {
@@ -22576,7 +23121,14 @@ async function assemble(o) {
 				}
 				at = theirs;
 			}
-			const got = valueIn(at, await read(splitRead(at.read).path));
+			const text = await read(splitRead(at.read).path);
+			const last = lately.get(key);
+			const got = last && last.text === text && last.at === at ? last.got : valueIn(at, text);
+			lately.set(key, {
+				at,
+				text,
+				got
+			});
 			if (got.ok) out.set(key, got.value);
 			else if (name !== null) unread.push({
 				in: name,
@@ -22586,6 +23138,14 @@ async function assemble(o) {
 		}
 		return out;
 	};
+	const keys = Object.keys(spec.values);
+	const readsOf = (rule) => {
+		try {
+			return [...refs(parse(rule, keys))];
+		} catch {
+			return [];
+		}
+	};
 	const baseFile = await fileAt(base);
 	const now = await all(base, o.base, baseFile);
 	if (found.from !== base) {
@@ -22593,19 +23153,50 @@ async function assemble(o) {
 	}
 	for (let i = unread.length - 1; i >= 0; i--) if (now.has(unread[i].key)) unread.splice(i, 1);
 	else unread[i].atBase = true;
-	const rulesIn = (f) => JSON.stringify([f.rules, Object.entries(f.values).map(([k, { value: _, ...rest }]) => [k, rest])]);
+	const ODD = "It has to be letters, digits, _ and - to be written into a rule.";
+	for (const key of odd.get(base) ?? []) unread.push({
+		in: o.base,
+		key,
+		why: ODD,
+		atBase: true
+	});
 	const changes = [...spec.changes ?? []];
 	const idle = [];
 	for (const h of heads) {
 		const from = h.sha === null ? (await git$2(root, "rev-parse", "HEAD")).trim() : (await git$2(root, "merge-base", base, h.sha).catch(() => "")).trim();
 		if (!from) throw new Error(`${h.id} and ${o.base} share no history here. Fetch more of it.`);
 		const fromFile = await fileAt(from);
+		if (!names.has(from)) names.set(from, await eachAt(root, globs, from));
 		const before = from === base ? now : await all(from, null, fromFile);
 		const missing = unread.length;
+		const notNew = new Set(odd.get(base));
 		const ownFile = await fileAt(h.sha);
 		const after = await all(h.sha, h.id, ownFile);
-		if (found.from === base && typeof fromFile === "object" && (typeof ownFile !== "object" || rulesIn(ownFile) !== rulesIn(fromFile))) notes.push(`${h.id} also changes the rules in ${found.path}. It was held to the ones on ${o.base}, not to its own.`);
+		if (found.from === base && typeof fromFile === "object" && (typeof ownFile !== "object" || texts.get(h.sha) !== texts.get(from))) notes.push(`${h.id} also changes the rules in ${found.path}. It was held to the ones on ${o.base}, not to its own.`);
+		const strange = (odd.get(h.sha) ?? []).filter((x) => !notNew.has(x));
+		for (const k of Object.keys(each)) {
+			const [mine, was] = [names.get(h.sha)[k], names.get(from)[k]];
+			const [more, gone] = [mine.filter((n) => !was.includes(n)), was.filter((n) => !mine.includes(n))];
+			if (more.length) notes.push(`${h.id} adds ${k} ${more.join(", ")}, and is held to its rules.`);
+			if (!gone.length) continue;
+			const lost = (id, from) => gone.includes(from.get(id)?.at[k] ?? "");
+			notes.push(`${h.id} removes ${k} ${gone.join(", ")}. Its own rules are still checked, with the values from ${o.base}.`);
+			for (const r of spec.rules) {
+				if (lost(r.id, instances.rules)) continue;
+				const key = readsOf(r.rule).find((x) => lost(x, instances.values));
+				if (key) unread.push({
+					in: h.id,
+					key,
+					why: `It is removed there, and ${r.id} reads it.`
+				});
+			}
+		}
 		for (let i = unread.length - 1; i >= missing; i--) if (!before.has(unread[i].key)) unread.splice(i, 1);
+		for (const key of strange) unread.push({
+			in: h.id,
+			key,
+			why: ODD
+		});
 		const set = Object.fromEntries([...after].filter(([k, v]) => !alike(before.get(k), v, spec.values[k].unit)));
 		for (const [key, v] of Object.entries(set)) {
 			const why = misfit(now.get(key), v, spec.values[key].unit, o.base);
@@ -22657,9 +23248,16 @@ async function assemble(o) {
 		idle,
 		unread,
 		...rulesFrom === void 0 ? {} : { rulesFrom },
+		...instances.rules.size || instances.values.size ? { from: instances } : {},
 		notes
 	};
 }
+/** The rules of a file as they are written, without the values it holds itself. */
+var rulesIn = (f) => JSON.stringify([
+	f.rules,
+	f.each,
+	Object.entries(f.values).map(([k, { value: _, ...rest }]) => [k, rest])
+]);
 var TELLING = /(timeout|ttl|retention|window|interval|delay|limit|expir|quota|budget|replicas|concurren|retries|attempts|max|min)/i;
 /** Settings in the repository's JSON and YAML that look like ones others depend on, for a first file. */
 async function candidates(dir, most = 40) {
@@ -22689,6 +23287,284 @@ async function candidates(dir, most = 40) {
 	}
 	return out;
 }
+// src/release-cli/history.ts
+/**
+* Today's rules over what was already merged: which merges broke one, for how
+* long, and in which of them both sides were fine until they met.
+*
+* It reads commits out of git and changes nothing. It names commits and never
+* people.
+*/
+/** What landed on the base between the start of a branch and its merge. */
+async function metSince(root, first, second) {
+	const began = (await git$2(root, "merge-base", first, second).catch(() => "")).trim();
+	if (!began) return /* @__PURE__ */ new Set();
+	return new Set((await git$2(root, "rev-list", "--first-parent", `${began}..${first}`)).split("\n").filter(Boolean));
+}
+async function lookBack(o) {
+	const root = (await git$2(o.dir, "rev-parse", "--show-toplevel")).trim();
+	const head = await commit$1(root, o.base);
+	const last = Math.max(1, Math.min(5e3, Math.floor(o.last ?? 500)));
+	const notes = [];
+	const found = await findFile(root, o.file, [null, head]);
+	const written = parseRelease(found.path, found.text);
+	if (typeof written?.values !== "object" || written.values === null || !Array.isArray(written.rules)) throw new Error(`${found.path} is not a release file.`);
+	const globs = globsOf(written.each);
+	const each = await eachAt(root, globs, head);
+	const w = instantiate(written, each);
+	if (!w.ok) return w;
+	const spec = w.written.file;
+	const wrong = placeProblems(spec);
+	if (wrong.length) return {
+		ok: false,
+		problems: wrong
+	};
+	const from = w.written.rules;
+	const o2 = openRelease({
+		...spec,
+		changes: [],
+		values: Object.fromEntries(Object.entries(spec.values).map(([k, { read: _, match: _m, as: _a, value: _v, ...rest }]) => [k, rest]))
+	});
+	if (!o2.ok) return o2;
+	const release = o2.release;
+	for (const u of release.unread) notes.push(`${u.rule} was left out: ${u.why}`);
+	if ((await git$2(root, "rev-parse", "--is-shallow-repository")).trim() === "true") notes.push("This clone holds only the newest commits, so older ones were not looked at.");
+	const paths = [.../* @__PURE__ */ new Set([found.path, ...Object.values(spec.values).flatMap((v) => v.read ? [splitRead(v.read).path] : [])])];
+	const line = (await git$2(root, "log", "--first-parent", `--max-count=${last}`, "--format=%H%x1f%P%x1f%cs%x1f%cI%x1f%s%x1e", head, ...paths.length <= 500 ? ["--", ...paths.map((p) => `:(literal)${p}`)] : [])).split("").map((x) => x.trim()).filter(Boolean).map((x) => {
+		const [sha, parents, on, at, subject] = x.split("");
+		return {
+			sha,
+			parents: parents.split(" ").filter(Boolean),
+			at: Date.parse(at),
+			told: {
+				commit: sha.slice(0, 10),
+				on,
+				subject: subject.slice(0, 200)
+			}
+		};
+	}).reverse();
+	const texts = /* @__PURE__ */ new Map();
+	const known = /* @__PURE__ */ new Map();
+	const read = async (sha) => {
+		const tree = /* @__PURE__ */ new Map();
+		for (const x of (await git$2(root, "ls-tree", "-r", "-z", sha)).split("\0")) {
+			const m = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(x);
+			if (m) tree.set(m[2], m[1]);
+		}
+		const ids = [...new Set(paths.flatMap((p) => tree.get(p) ?? []))].filter((id) => !texts.has(id));
+		(await blobs(root, ids)).forEach((x, i) => texts.set(ids[i], x));
+		const text = (path) => {
+			const id = tree.get(path);
+			const x = id === void 0 ? null : texts.get(id);
+			return id === void 0 || x === null || x === void 0 ? null : {
+				id,
+				text: x
+			};
+		};
+		const there = namesIn(globs, [...tree.keys()]);
+		const own = text(found.path);
+		let theirs = {};
+		if (own && Object.values(spec.values).some((v) => v.value !== void 0)) try {
+			const old = instantiate(parseRelease(found.path, own.text), each);
+			if (old.ok) theirs = old.written.file.values;
+		} catch {}
+		const out = /* @__PURE__ */ new Map();
+		for (const [key, v] of Object.entries(spec.values)) {
+			const at = w.written.values.get(key)?.at ?? {};
+			if (Object.entries(at).some(([k, n]) => !(there[k]?.includes(n) ?? true))) continue;
+			if (v.read === void 0) {
+				const then = own ? theirs[key]?.value : v.value;
+				if (then !== void 0) out.set(key, then);
+				continue;
+			}
+			const f = text(splitRead(v.read).path);
+			const id = `${f?.id ?? ""} ${key}`;
+			if (!known.has(id)) {
+				const got = valueIn(v, f?.text ?? null);
+				known.set(id, got.ok ? got.value : null);
+			}
+			const x = known.get(id);
+			if (x !== null && x !== void 0) out.set(key, x);
+		}
+		return out;
+	};
+	const states = /* @__PURE__ */ new Map();
+	const stateAt = (sha) => {
+		if (!states.has(sha)) states.set(sha, read(sha));
+		return states.get(sha);
+	};
+	const getter = (m) => {
+		const got = /* @__PURE__ */ new Map();
+		return (k) => {
+			if (!got.has(k)) got.set(k, m.has(k) ? readValue(m.get(k), spec.values[k].unit) ?? void 0 : void 0);
+			return got.get(k);
+		};
+	};
+	const counts = new Map(release.atoms.map((a) => [a.id, {
+		moved: 0,
+		broken: 0,
+		notKnown: 0
+	}]));
+	const open = /* @__PURE__ */ new Map();
+	const all = [];
+	const moves = [];
+	/** Broken already where the look back begins. */
+	const old = /* @__PURE__ */ new Set();
+	let moved = 0;
+	for (const c of line) {
+		const now = await stateAt(c.sha);
+		const [first, second] = c.parents;
+		const back = first ? await stateAt(first).catch(() => null) : null;
+		const was = back ?? /* @__PURE__ */ new Map();
+		const keys = new Set([...now.keys()].filter((k) => was.has(k) && !alike(was.get(k), now.get(k), spec.values[k].unit)));
+		const [get, before] = [getter(now), getter(was)];
+		let counted = false;
+		let side;
+		let since;
+		for (const a of release.atoms) {
+			const n = counts.get(a.id);
+			if (a.refs.some((k) => keys.has(k))) {
+				n.moved++;
+				counted = true;
+			}
+			const on = tryAtom(a, get).on;
+			if (on === void 0) n.notKnown++;
+			const running = open.get(a.id);
+			if (on === true && running) {
+				running.mended = {
+					...c.told,
+					days: Math.max(0, Math.round((c.at - running.at) / 864e5))
+				};
+				open.delete(a.id);
+			}
+			const stood = back ? tryAtom(a, before).on : void 0;
+			if (on === false && (stood === false || !back) && !running) old.add(a.id);
+			if (on !== false || running || stood === false || !back) continue;
+			n.broken++;
+			let clash = null;
+			let others = [];
+			if (second) {
+				side ??= getter(await stateAt(second).catch(() => /* @__PURE__ */ new Map()));
+				clash = stood === true && tryAtom(a, side).on === true;
+				if (clash) {
+					since ??= await metSince(root, first, second);
+					others = moves.filter((m) => since.has(m.sha) && a.refs.some((k) => m.keys.has(k))).map((m) => m.told);
+				}
+			}
+			const past = {
+				rule: a.id,
+				by: c.told,
+				clash,
+				with: others,
+				worked: workedOut(release, a, get).worked,
+				at: c.at
+			};
+			open.set(a.id, past);
+			all.push(past);
+		}
+		if (counted) moved++;
+		if (keys.size) moves.push({
+			sha: c.sha,
+			told: c.told,
+			keys
+		});
+	}
+	if (old.size) {
+		const names = [...new Set([...old].map((x) => from.get(x.replace(/#\d+$/, ""))?.of ?? x))];
+		notes.push(`Broken already before the first commit looked at: ${names.slice(0, 20).join(", ")}.`);
+	}
+	const together = /* @__PURE__ */ new Map();
+	for (const p of all) {
+		const rest = { ...p };
+		delete rest.at;
+		const id = p.rule.replace(/#\d+$/, "");
+		const f = from.get(id);
+		const key = JSON.stringify([
+			f?.of ?? p.rule,
+			p.by.commit,
+			p.clash,
+			p.mended?.commit
+		]);
+		const same = together.get(key);
+		if (same) same.in?.push(f.in);
+		else together.set(key, f ? {
+			...rest,
+			rule: f.of,
+			in: [f.in]
+		} : rest);
+	}
+	const rules = /* @__PURE__ */ new Map();
+	for (const [id, n] of counts) {
+		const name = from.get(id.replace(/#\d+$/, ""))?.of ?? id;
+		const r = rules.get(name) ?? {
+			rule: name,
+			moved: 0,
+			broken: 0,
+			notKnown: 0
+		};
+		r.moved += n.moved;
+		r.broken += n.broken;
+		r.notKnown += n.notKnown;
+		rules.set(name, r);
+	}
+	return {
+		ok: true,
+		history: {
+			base: o.base,
+			looked: line.length,
+			merges: line.filter((c) => c.parents.length > 1).length,
+			...line[0] ? { from: line[0].told.on } : {},
+			moved,
+			found: [...together.values()],
+			rules: [...rules.values()],
+			notes
+		}
+	};
+}
+// src/release-cli/told.ts
+var out = (lines) => lines.map((s) => clean(s).replaceAll("##[", "# #[")).join("\n");
+var list$1 = (xs, most = 8) => xs.length <= most ? xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : `${xs.slice(0, most).join(", ")} and ${xs.length - most} more`;
+function rehearsalWords(r) {
+	if (!r.releases) return "Nothing to rehearse: no rule here holds and can be worked out.";
+	const n = (x) => x.toLocaleString("en-US");
+	const lines = [`${n(r.releases)} made-up releases from your own values. ${n(r.broken)} broke a rule, ${n(r.unseen)} of them with every change passing alone.`, "They show what can happen, not how often it will."];
+	const traps = r.traps.filter((t) => t.unseen);
+	if (traps.length) lines.push("", "Where teams can clash without seeing it:");
+	for (const t of traps.slice(0, 8)) {
+		lines.push(`  ${t.rule}${t.owner ? ` (${t.owner})` : ""}: ${n(t.unseen)} of the ${n(t.broken)} that broke it`);
+		for (const m of t.example?.moves ?? []) lines.push(`    ${m.team}: ${m.key} from ${m.from} to ${m.to}`);
+		if (t.example) lines.push(`    then ${t.example.worked}`);
+	}
+	if (traps.length > 8) lines.push(`  And ${many(traps.length - 8, "more rule")}.`);
+	const room = r.room.filter((x) => x.together !== void 0);
+	if (room.length) lines.push("", "Least room first. How far values may move the wrong way before the rule breaks:");
+	for (const x of room.slice(0, 8)) lines.push(`  ${x.rule}${x.instances ? ` (the tightest of ${x.instances})` : ""}: ${x.alone}% by one team${x.teams.length > 1 ? `, ${x.together}% if ${list$1(x.teams)} all move` : ""}`);
+	if (room.length > 8) lines.push(`  And ${many(room.length - 8, "more rule")}.`);
+	const bad = r.room.filter((x) => x.now !== "holds");
+	for (const x of bad.slice(0, 8)) lines.push(`${x.rule} is ${x.now === "broken" ? "broken" : "not known"} already.`);
+	if (r.unwatched.length) lines.push("", `No rule reads ${list$1(r.unwatched)}. A change there is not checked.`);
+	lines.push("", `Seed ${r.seed}. The same seed gives the same releases.`);
+	return out(lines);
+}
+var told = (l) => `${l.commit} ${l.on} ${short(l.subject, 90)}`;
+function historyWords(h) {
+	if (!h.looked) return `No commit on ${h.base} touched a file the values are read from.`;
+	const clashes = h.found.filter((p) => p.clash).length;
+	const single = h.found.filter((p) => p.clash === null).length;
+	const lines = [`${many(h.looked, "commit")} on ${h.base} since ${h.from} touched these files. ${h.moved} moved a value that a rule reads.`, h.found.length ? `Today's rules would have stopped ${h.found.length}. Clashes, where both sides were fine until they met: ${clashes}.${single ? ` Not known for ${single}, because a single commit does not say what its branch was.` : ""}` : `None of them broke one of today's rules.`];
+	for (const p of h.found.slice(-20)) {
+		lines.push("", `${p.rule}${p.in ? ` in ${list$1(p.in)}` : ""}: ${p.worked}`, `  by ${told(p.by)}`);
+		if (p.clash) lines.push(p.with.length ? "  Its branch was fine, and so was the base. It met:" : "  Its branch was fine, and so was the base.", ...p.with.slice(0, 5).map((x) => `    ${told(x)}`));
+		lines.push(p.mended ? `  Put right after ${many(p.mended.days, "day")} by ${told(p.mended)}` : "  Not put right since.");
+	}
+	if (h.found.length > 20) lines.push("", `Only the last 20 are shown. All ${h.found.length} are in --json.`);
+	const dark = h.rules.filter((r) => r.notKnown);
+	if (dark.length) lines.push("", `Could not be worked out at every commit: ${list$1(dark.map((r) => r.rule))}. Nothing is said about those.`);
+	const quiet = h.rules.filter((r) => !r.moved);
+	if (quiet.length) lines.push("", `Nothing moved a value of ${list$1(quiet.map((r) => r.rule))}.`);
+	for (const n of h.notes) lines.push(n);
+	return out(lines);
+}
 // src/release-cli/report.ts
 /** What a release check comes to, as data, as text and as a pull request comment. */
 async function reportOn(a, of) {
@@ -22711,6 +23587,8 @@ async function reportOn(a, of) {
 		verdict: checkRelease(release, [c], { explain: false }).verdict
 	}));
 	if (of !== void 0 && !ids.includes(of) && !a.idle.includes(of) && !a.unread.some((u) => u.in === of)) throw new Error(`No branch here is called ${of}.`);
+	const alike = alikeIn(result, a);
+	const everywhere = a.from && alike.length && result.verdict === "STOP" ? mendEverywhere(release, a.from.values) : [];
 	const mine = of === void 0 ? void 0 : verdictOf(release, result, a, plan, of);
 	return {
 		ok: true,
@@ -22735,11 +23613,55 @@ async function reportOn(a, of) {
 			result,
 			groups,
 			...result.verdict === "STOP" ? { repairs: repairsOf(release) } : {},
+			...everywhere.length ? { everywhere } : {},
+			...alike.length ? { alike } : {},
 			...plan && (ids.length > 1 || !plan.ok || plan.steps.some((s) => s.wait)) ? { plan } : {},
 			receipt: sealed.sealed.receipt
 		}
 	};
 }
+/** The part of a rule's name that its definition gave it, without the number of its half. */
+var plainId = (rule) => rule.replace(/#\d+$/, "");
+function alikeIn(r, a) {
+	if (!a.from) return [];
+	const total = /* @__PURE__ */ new Map();
+	for (const f of a.from.rules.values()) total.set(f.of, (total.get(f.of) ?? 0) + 1);
+	const out = /* @__PURE__ */ new Map();
+	for (const b of r.broken) {
+		const f = a.from.rules.get(plainId(b.rule));
+		if (!f) continue;
+		const half = b.rule.slice(plainId(b.rule).length);
+		const key = JSON.stringify([
+			f.of,
+			half,
+			b.before,
+			b.worse,
+			b.conflicts.map((c) => c.changes)
+		]);
+		const g = out.get(key);
+		if (g) {
+			g.in.push(f.in);
+			g.broken.push(b.rule);
+		} else out.set(key, {
+			rule: f.of + half,
+			shown: b.rule,
+			in: [f.in],
+			of: total.get(f.of),
+			broken: [b.rule]
+		});
+	}
+	return [...out.values()].filter((g) => g.in.length > 1);
+}
+/** What to show of the broken rules: one of each that is broken in the same way. */
+var shownIn = (r, all) => {
+	const hidden = new Set(r.alike?.flatMap((g) => g.broken.filter((x) => x !== g.shown)));
+	return r.result.broken.filter((b) => (all || !b.follows) && !hidden.has(b.rule));
+};
+var some = (xs, most = 8) => xs.length <= most ? list(xs) : `${xs.slice(0, most).join(", ")} and ${xs.length - most} more`;
+var alikeLine = (r, rule) => {
+	const g = r.alike?.find((x) => x.shown === rule);
+	return g ? `The same in ${g.in.length} of ${g.of}: ${some(g.in)}.` : null;
+};
 /** Whether a change on its own moves a rule away from holding. Where that cannot be told, it is taken to. */
 function harms(release, rule, c) {
 	const a = release.atoms.find((x) => x.id === rule);
@@ -22788,9 +23710,11 @@ function headline(r) {
 		const b = x.broken.find((b2) => !b2.follows) ?? x.broken[0];
 		const c = b?.conflicts[0];
 		if (!b) return `${word}.`;
+		const g = r.alike?.find((y) => y.shown === b.rule);
+		const name = g ? `${g.rule} in ${g.in.length} of ${g.of}` : b.rule;
 		const by = r.worsened.find((w) => w.rule === b.rule)?.by ?? [];
-		if (!c?.changes.length) return by.length ? `${word}. ${b.rule} was broken before, and ${list(by)} ${by.length > 1 ? "make" : "makes"} it worse.` : `${word}. ${b.rule} is broken before any change.`;
-		return c.changes.length === 1 ? `${word}. ${c.changes[0]} breaks ${b.rule}.` : `${word}. ${list(c.changes)} each pass alone. Together they break ${b.rule}.`;
+		if (!c?.changes.length) return by.length ? `${word}. ${name} was broken before, and ${list(by)} ${by.length > 1 ? "make" : "makes"} it worse.` : `${word}. ${name} is broken before any change.`;
+		return c.changes.length === 1 ? `${word}. ${c.changes[0]} breaks ${name}.` : `${word}. ${list(c.changes)} each pass alone. Together they break ${name}.`;
 	}
 	if (verdict === "REVIEW") return x.contested.length ? `${word}. ${list(x.contested[0].changes)} set ${x.contested[0].key} to different things.` : r.plan && !r.plan.ok ? `${word}. Every rule holds in the end, but no safe order to get there was found.` : `${word}.`;
 	if (verdict === "UNCHECKED") return r.leftOut?.length ? `${word}. ${list(r.leftOut)} could not be read, so nothing here can be called safe yet.` : `${word}. Nothing here can be called safe yet.`;
@@ -22823,6 +23747,7 @@ var repairLines = (rs, all = false) => {
 		...rs.repairs.length > shown.length ? [`  And ${rs.repairs.length - shown.length} more.`] : []
 	];
 };
+var everywhereLine = (e) => `Or the same everywhere: set ${e.value} to ${e.to} in ${some(e.in)}.${e.teams.length ? ` Needs a yes from ${some(e.teams)}.` : ""}`;
 function planLines(p) {
 	if (!p.ok) return [p.complete ? "There is no safe order." : "No safe order was found before the search was cut short.", ...p.stuck[0]?.next.slice(0, 8).map((x) => `  ${x.change} next breaks ${x.breaks}`) ?? []];
 	return [
@@ -22840,7 +23765,11 @@ function reportWords(r, all = false) {
 	const own = ofLine(r);
 	if (own) out.push(own);
 	for (const n of r.notes) out.push(n);
-	for (const b of x.broken.filter((y) => all || !y.follows)) out.push("", ...brokenLines(b, all));
+	for (const b of shownIn(r, all)) {
+		out.push("", ...brokenLines(b, all));
+		const same = alikeLine(r, b.rule);
+		if (same) out.push(`  ${same}`);
+	}
 	for (const c of x.contested) out.push("", `${c.key}: ${list(c.changes)} set it to different things.`);
 	if (r.unread.length || x.unknown.length) {
 		out.push("", "Not known:");
@@ -22848,6 +23777,7 @@ function reportWords(r, all = false) {
 		for (const u of x.unknown.slice(0, 20)) out.push(`  ${u.rule}: ${u.why}`);
 	}
 	if (r.repairs) out.push("", ...repairLines(r.repairs, all));
+	for (const e of r.everywhere ?? []) out.push(everywhereLine(e));
 	if (r.plan) out.push("", ...planLines(r.plan));
 	if (r.idle.length && r.changes.length) out.push("", `${list(r.idle)} moved none of the values.`);
 	if (x.outside.length) out.push("", `No rule speaks about ${x.outside.slice(0, 8).join(", ")}.`);
@@ -22869,12 +23799,14 @@ function reportMarkdown(r) {
 	const out = [`### ${md(headline(r))}`, ""];
 	const own = ofLine(r);
 	if (own) out.push(md(own), "");
-	for (const b of r.result.broken.filter((y) => !y.follows)) {
+	for (const b of shownIn(r, false)) {
 		out.push(`**${md(b.rule)}**${b.owner ? ` of ${md(b.owner)}` : ""}: ${code(b.worked)}`, "");
 		if (b.because) out.push(md(short(b.because, 300)), "");
 		out.push("| Value | With this release | Was | Moved by |", "| --- | --- | --- | --- |");
 		for (const u of b.uses) out.push(`| ${code(u.key)} | ${code(u.value)} | ${u.change ? code(u.was) : ""} | ${u.change ? code(u.change) : "nobody"} |`);
 		out.push("");
+		const same = alikeLine(r, b.rule);
+		if (same) out.push(md(same), "");
 		const c = b.conflicts[0];
 		if (c && c.changes.length > 1) out.push(...c.without.map((w) => `- Without ${code(w.change)}: ${code(w.worked)}`), "");
 	}
@@ -22886,6 +23818,7 @@ function reportMarkdown(r) {
 		for (const p of r.repairs.repairs.slice(0, 5)) out.push(`- ${md(repairLine(p))}${p.teams.length ? `. Needs a yes from ${md(list(p.teams))}` : ""}`);
 		out.push("");
 	}
+	for (const e of r.everywhere ?? []) out.push(md(everywhereLine(e)), "");
 	if (r.plan && !r.plan.ok) out.push(...planLines(r.plan).map(md), "");
 	if (r.plan?.steps.some((s) => s.waitsFor || s.wait)) out.push("**Release them in this order**", "", "```", ...planLines(r.plan).slice(1).map(clean), "```", "");
 	for (const n of r.notes) out.push(`_${md(n)}_`, "");
@@ -22913,12 +23846,16 @@ var HELP = `contextcourt release <command>       changes that are each fine, hel
   explain ...                        the same with every number, source and combination
   repair ...                         only the ways to fix it
   plan ...                           only the order to release them in
+  rehearse [file]                    made-up changes from your own values: where teams can clash unseen
+  history --base main                today's rules over past merges: which would have been stopped
   draft <policy.md>                  the rules read in a document, as drafts, and what to ask about the rest
   verify ... --out result.json       a result that anyone can work out again
   replay result.json                 work it out again; exit 1 when it is not the same
 
   Any of them:  --file path   --json   --markdown
   --of <branch>   only stop for a clash that this branch has a part in
+  --releases <n>  how many to make up for rehearse (2000), and --seed <n> for others
+  --last <n>      how many commits history looks at (500)
   --left-out <a>  a change that could not be fetched; with one, nothing is called clear
   Exit: 0 clear, 2 stop, 3 a person has to look, 4 not checked, 1 the command could not run
 `;
@@ -22930,6 +23867,8 @@ var COMMANDS = [
 	"explain",
 	"repair",
 	"plan",
+	"rehearse",
+	"history",
 	"draft",
 	"verify",
 	"replay"
@@ -22953,6 +23892,9 @@ async function releaseCommand(args, io) {
 				multiple: true
 			},
 			out: { type: "string" },
+			releases: { type: "string" },
+			seed: { type: "string" },
+			last: { type: "string" },
 			json: { type: "boolean" },
 			markdown: { type: "boolean" }
 		}
@@ -22961,11 +23903,46 @@ async function releaseCommand(args, io) {
 	if (command === "draft") return draft(io, at, Boolean(o.json));
 	if (command === "replay") return again(io, at, Boolean(o.json));
 	if (command === "compose" && (!o.base || !at.length)) throw new Error("Name the base and the branches: release compose --base main one two three");
+	const number = (name) => {
+		const s = o[name];
+		if (s === void 0) return void 0;
+		if (!/^\d{1,9}$/.test(s)) throw new Error(`--${name} takes a whole number.`);
+		return Number(s);
+	};
+	if (command === "history") {
+		if (at.length) throw new Error("Name the branch with --base: release history --base main");
+		const last = number("last");
+		const h = await lookBack({
+			dir: io.cwd,
+			base: o.base ?? "HEAD",
+			...o.file ? { file: o.file } : {},
+			...last === void 0 ? {} : { last }
+		});
+		if (!h.ok) throw new Error(unreadable(h.problems));
+		io.say(o.json ? JSON.stringify(h.history, null, 2) : historyWords(h.history));
+		return h.history.looked && h.history.rules.some((r) => r.notKnown < h.history.looked) ? 0 : EXIT$1.UNCHECKED;
+	}
 	const a = await gather(io.cwd, o.base, at, o.file, o.of);
 	if (o["left-out"]) a.leftOut = o["left-out"].map((s) => s.slice(0, 120));
+	if (command === "rehearse") {
+		const w = openRelease({
+			...a.file,
+			changes: []
+		});
+		if (!w.ok) throw new Error(unreadable(w.problems));
+		const [releases, seed] = [number("releases"), number("seed")];
+		const r = rehearse(w.release, {
+			...releases === void 0 ? {} : { releases },
+			...seed === void 0 ? {} : { seed },
+			nameOf: (id) => a.from?.rules.get(id.replace(/#\d+$/, ""))?.of ?? id
+		});
+		io.say(o.json ? JSON.stringify(r, null, 2) : rehearsalWords(r));
+		if (r.room.some((x) => x.now === "broken")) return EXIT$1.STOP;
+		return !r.releases || a.unread.length || w.release.unread.length || r.room.some((x) => x.now === "not known") ? EXIT$1.UNCHECKED : 0;
+	}
 	if (command === "inspect") return inspect(io, a, Boolean(o.json));
 	const got = await reportOn(a, o.of);
-	if (!got.ok) throw new Error(["The release file cannot be read:", ...got.problems.map((p) => `  ${p.at}: ${p.why}`)].join("\n"));
+	if (!got.ok) throw new Error(unreadable(got.problems));
 	const { report: r, release } = got;
 	const code = EXIT$1[actOn(r)];
 	if (command === "verify") {
@@ -23006,6 +23983,7 @@ async function releaseCommand(args, io) {
 	else io.say(o.markdown ? reportMarkdown(r) : reportWords(r, command === "explain"));
 	return code;
 }
+var unreadable = (ps) => ["The release file cannot be read:", ...ps.map((p) => `  ${p.at}: ${p.why}`)].join("\n");
 /** The release to look at: a file by itself, or put together from the repository. */
 async function gather(cwd, base, at, file, of) {
 	if (base === void 0) {
@@ -23014,12 +23992,7 @@ async function gather(cwd, base, at, file, of) {
 		const text = path === void 0 ? null : readFileSync(resolve(cwd, path), "utf8");
 		if (path !== void 0 && text !== null) {
 			const raw = parseRelease(path, text);
-			if (!readsFiles(raw)) return {
-				file: raw,
-				idle: [],
-				unread: [],
-				notes: []
-			};
+			if (!readsFiles(raw)) return outright(raw);
 			if (at[0] !== void 0) file = at[0];
 		}
 		return assemble({
@@ -23042,6 +24015,33 @@ async function gather(cwd, base, at, file, of) {
 		...file ? { file } : {},
 		...of ? { of } : {}
 	});
+}
+/** A file that holds its values itself. Where it is written for many names, they are written out. */
+function outright(raw) {
+	const f = raw;
+	const none = {
+		idle: [],
+		unread: [],
+		notes: []
+	};
+	if (f?.each === void 0 || !f.values || !Array.isArray(f.rules)) return {
+		file: raw,
+		...none
+	};
+	if (typeof f.each !== "object" || !Object.values(f.each).every(Array.isArray)) throw new Error("each: In a file that reads no others, list the names: { \"region\": [\"eu\", \"us\"] }.");
+	const w = instantiate(f, f.each);
+	if (!w.ok) throw new Error(unreadable(w.problems));
+	return {
+		file: {
+			...w.written.file,
+			changes: w.written.file.changes ?? []
+		},
+		...none,
+		from: {
+			rules: w.written.rules,
+			values: w.written.values
+		}
+	};
 }
 /** The sentences of a document, one to a line or a list item, with a line that carries on put back to the one before. */
 function sentencesIn(text) {
@@ -23497,7 +24497,7 @@ var rootOf = (dir) => git$1(dir, "rev-parse", "--show-toplevel");
 async function rulesAt(dir, at = "HEAD") {
 	const sha = await commit(dir, at);
 	const files = (await git$1(dir, "ls-tree", "-r", "--name-only", "--full-tree", sha)).split("\n").filter(isRuleFile);
-	const all = await Promise.all(files.map(async (f) => rulesIn(f, await git$1(dir, "cat-file", "blob", `${sha}:${f}`))));
+	const all = await Promise.all(files.map(async (f) => rulesIn$1(f, await git$1(dir, "cat-file", "blob", `${sha}:${f}`))));
 	return {
 		files,
 		read: all.flatMap((r) => r.read),

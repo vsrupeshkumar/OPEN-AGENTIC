@@ -26,6 +26,9 @@ Two small formats. `release/1` says what several agents want to change and what 
 }
 ```
 
+In a repository, `each` lets one definition stand for many: `{ "each": { "region": ["eu", "us"] } }` with `payments.{region}.keep` is only a shorter way to
+write a release out. It is written out before anything is checked or sealed, so a checker of `release/1` never sees it.
+
 ## The rule language
 
 - Amounts with a unit: `30s`, `5 GiB`, `$5,000`, `12%`. Amounts of different kinds do not compare.

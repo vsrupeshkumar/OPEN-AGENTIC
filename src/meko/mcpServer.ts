@@ -219,7 +219,7 @@ export async function answerMcp(o: GateOptions, message: unknown): Promise<Json 
           ? params.protocolVersion
           : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'contextcourt', version: '0.23.0' },
+        serverInfo: { name: 'contextcourt', version: '0.24.0' },
       });
     case 'ping':
       return reply({});

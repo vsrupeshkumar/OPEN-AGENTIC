@@ -35,6 +35,12 @@ npx github:vsrupeshkumar/OPEN-AGENTIC release init
 npx github:vsrupeshkumar/OPEN-AGENTIC release compose --base main branch-a branch-b branch-c
 ```
 
+- **One rule for every region.** Write `payments.{region}.retention` once, and it holds in every folder under `deploy/`, new ones too.
+- **Before anything goes wrong**, `release rehearse` makes up ordinary changes from your own settings and shows where teams can clash unseen.
+- **After it went wrong**, `release history` holds old merges to today's rules: which should have been stopped, and how long each took to put right.
+
+See all three on a made-up company with 40 regions: `node scripts/demo-fleet.mjs`
+
 On 6,000 made-up releases answered by a separate reference, it stopped all 1,131 bad ones and none of the 4,869 good ones. Checking each change alone let 198 bad
 ones through. No company uses it yet. [The manual](docs/open-agentic-web/RELEASE_CHECK.md) · [How it was measured](benchmarks/release/README.md) ·
 [The open format](spec/release-1/README.md)
@@ -105,7 +111,7 @@ claim it.
 | **34 / 34** rulings rebuilt           | from Meko alone, by a separate process                       |
 | **57 / 57** dead checks finished      | from their traces, after being killed at every possible call |
 | **0** labelled contradictions cleared | in any run or benchmark                                      |
-| **1662 / 1662** unit tests            | and 61 browser tests                                         |
+| **1695 / 1695** unit tests            | and 61 browser tests                                         |
 
 _Measured on a local Meko server, on plans and decisions we wrote ourselves. On loosely worded plans the engine still often
 answers UNCHECKED: see [the weak spot](#the-weak-spot)._
@@ -728,14 +734,14 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 | Check                 | Result                                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Unit tests            | **1662 / 1662** (119 files) · coverage thresholds in CI                                                     |
+| Unit tests            | **1695 / 1695** (121 files) · coverage thresholds in CI                                                     |
 | Browser               | 61 Playwright tests in CI, 0 page errors                                                                    |
 | Meko court            | `tests/unit/meko-court.test.ts`, `tests/unit/meko-preflight.test.ts`: stand-in, re-runs, provenance, replay |
 | Plan check, 284 plans | STOP precision 1.000 on every split; 0 contradictions cleared                                               |
 | Supply chain          | `npm audit`: 0 high or critical                                                                             |
 
 **Five-minute check:** `npm ci && npm test && npm run meko && npm run preview` gives
-1662 / 1662 tests including the benchmark gates, a fresh audit report, and the clickable UI.
+1695 / 1695 tests including the benchmark gates, a fresh audit report, and the clickable UI.
 
 <details>
 <summary><b>Where things are</b></summary>
@@ -773,10 +779,11 @@ npm run bench && npm run bench:plan       # the detection and plan-check benchma
 
 ## Releases
 
-Current: **v0.23.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
+Current: **v0.24.0**. Every release and what changed: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Version | Date       | Headline                                                                              |
 | ------- | ---------- | ------------------------------------------------------------------------------------- |
+| 0.24.0  | 2026-12-29 | One rule for every region, clashes shown before they happen, and old merges replayed   |
 | 0.23.0  | 2026-12-24 | Check a release: changes that are each fine, held together, with repairs and an order  |
 | 0.22.0  | 2026-12-24 | An open agentic site: the court agents ask before they act                            |
 | 0.21.0  | 2026-12-24 | `init`: hold Claude Code to your written rules before each edit and command           |

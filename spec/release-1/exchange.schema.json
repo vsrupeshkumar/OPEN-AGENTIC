@@ -146,7 +146,7 @@
         "set": {
           "type": "object",
           "minProperties": 1,
-          "maxProperties": 200,
+          "maxProperties": 10000,
           "propertyNames": {
             "pattern": "^[A-Za-z_]\\w*(?:[./-]\\w+)*$",
             "maxLength": 200

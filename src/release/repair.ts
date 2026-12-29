@@ -62,7 +62,7 @@ export interface Repairs {
 const amountOf = (v: Value | undefined): Rat | null => (v?.t === 'amount' ? v.q : null);
 
 /** Round to a step, up or down. */
-const toStep = (q: Rat, step: Rat, up: boolean): Rat => {
+export const toStep = (q: Rat, step: Rat, up: boolean): Rat => {
   const n = div(q, step);
   const floor = n.n >= 0n || n.n % n.d === 0n ? n.n / n.d : n.n / n.d - 1n;
   return mul(rat(up && n.n % n.d !== 0n ? floor + 1n : floor), step);

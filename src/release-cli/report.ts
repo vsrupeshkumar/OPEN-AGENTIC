@@ -13,6 +13,7 @@ import { planOrder, type Plan } from '../release/order';
 import { seal } from '../release/record';
 import { repairsOf, type Repair, type Repairs } from '../release/repair';
 import { clean, many, short } from '../scan/words';
+import { mendEverywhere, type Everywhere } from '../release/instances';
 import type { Assembled } from './repo';
 
 export interface Report {
@@ -32,6 +33,10 @@ export interface Report {
   /** Each change alone, and all of them. Every combination when there are few. */
   groups: Array<{ changes: string[]; verdict: Verdict }>;
   repairs?: Repairs;
+  /** One move for all instances of a value, that mends every one of them. */
+  everywhere?: Everywhere[];
+  /** Broken rules written out from one definition and broken by the same changes. `shown` stands for all of them. */
+  alike?: Array<{ rule: string; shown: string; in: string[]; of: number; broken: string[] }>;
   plan?: Plan;
   receipt: string;
 }
@@ -63,6 +68,9 @@ export async function reportOn(
         }));
   if (of !== undefined && !ids.includes(of) && !a.idle.includes(of) && !a.unread.some((u) => u.in === of))
     throw new Error(`No branch here is called ${of}.`);
+  const alike = alikeIn(result, a);
+  const everywhere =
+    a.from && alike.length && result.verdict === 'STOP' ? mendEverywhere(release, a.from.values) : [];
   const mine = of === undefined ? undefined : verdictOf(release, result, a, plan, of);
   return {
     ok: true,
@@ -85,11 +93,45 @@ export async function reportOn(
       result,
       groups,
       ...(result.verdict === 'STOP' ? { repairs: repairsOf(release) } : {}),
+      ...(everywhere.length ? { everywhere } : {}),
+      ...(alike.length ? { alike } : {}),
       ...(plan && (ids.length > 1 || !plan.ok || plan.steps.some((s) => s.wait)) ? { plan } : {}),
       receipt: sealed.sealed.receipt,
     },
   };
 }
+/** The part of a rule's name that its definition gave it, without the number of its half. */
+const plainId = (rule: string) => rule.replace(/#\d+$/, '');
+function alikeIn(r: Result, a: Assembled): NonNullable<Report['alike']> {
+  if (!a.from) return [];
+  const total = new Map<string, number>();
+  for (const f of a.from.rules.values()) total.set(f.of, (total.get(f.of) ?? 0) + 1);
+  const out = new Map<string, NonNullable<Report['alike']>[number]>();
+  for (const b of r.broken) {
+    const f = a.from.rules.get(plainId(b.rule));
+    if (!f) continue;
+    const half = b.rule.slice(plainId(b.rule).length);
+    const key = JSON.stringify([f.of, half, b.before, b.worse, b.conflicts.map((c) => c.changes)]);
+    const g = out.get(key);
+    if (g) {
+      g.in.push(f.in);
+      g.broken.push(b.rule);
+    } else
+      out.set(key, { rule: f.of + half, shown: b.rule, in: [f.in], of: total.get(f.of)!, broken: [b.rule] });
+  }
+  return [...out.values()].filter((g) => g.in.length > 1);
+}
+/** What to show of the broken rules: one of each that is broken in the same way. */
+const shownIn = (r: Report, all: boolean): Broken[] => {
+  const hidden = new Set(r.alike?.flatMap((g) => g.broken.filter((x) => x !== g.shown)));
+  return r.result.broken.filter((b) => (all || !b.follows) && !hidden.has(b.rule));
+};
+const some = (xs: readonly string[], most = 8) =>
+  xs.length <= most ? list(xs) : `${xs.slice(0, most).join(', ')} and ${xs.length - most} more`;
+const alikeLine = (r: Report, rule: string): string | null => {
+  const g = r.alike?.find((x) => x.shown === rule);
+  return g ? `The same in ${g.in.length} of ${g.of}: ${some(g.in)}.` : null;
+};
 /** Whether a change on its own moves a rule away from holding. Where that cannot be told, it is taken to. */
 function harms(release: Release, rule: string, c: Change): boolean {
   const a = release.atoms.find((x) => x.id === rule);
@@ -154,14 +196,16 @@ export function headline(r: Report): string {
     const b = x.broken.find((b2) => !b2.follows) ?? x.broken[0];
     const c = b?.conflicts[0];
     if (!b) return `${word}.`;
+    const g = r.alike?.find((y) => y.shown === b.rule);
+    const name = g ? `${g.rule} in ${g.in.length} of ${g.of}` : b.rule;
     const by = r.worsened.find((w) => w.rule === b.rule)?.by ?? [];
     if (!c?.changes.length)
       return by.length
-        ? `${word}. ${b.rule} was broken before, and ${list(by)} ${by.length > 1 ? 'make' : 'makes'} it worse.`
-        : `${word}. ${b.rule} is broken before any change.`;
+        ? `${word}. ${name} was broken before, and ${list(by)} ${by.length > 1 ? 'make' : 'makes'} it worse.`
+        : `${word}. ${name} is broken before any change.`;
     return c.changes.length === 1
-      ? `${word}. ${c.changes[0]} breaks ${b.rule}.`
-      : `${word}. ${list(c.changes)} each pass alone. Together they break ${b.rule}.`;
+      ? `${word}. ${c.changes[0]} breaks ${name}.`
+      : `${word}. ${list(c.changes)} each pass alone. Together they break ${name}.`;
   }
   if (verdict === 'REVIEW')
     return x.contested.length
@@ -229,6 +273,9 @@ export const repairLines = (rs: Repairs, all = false): string[] => {
   ];
 };
 
+export const everywhereLine = (e: Everywhere): string =>
+  `Or the same everywhere: set ${e.value} to ${e.to} in ${some(e.in)}.${e.teams.length ? ` Needs a yes from ${some(e.teams)}.` : ''}`;
+
 export function planLines(p: Plan): string[] {
   if (!p.ok)
     return [
@@ -268,7 +315,11 @@ export function reportWords(r: Report, all = false): string {
   const own = ofLine(r);
   if (own) out.push(own);
   for (const n of r.notes) out.push(n);
-  for (const b of x.broken.filter((y) => all || !y.follows)) out.push('', ...brokenLines(b, all));
+  for (const b of shownIn(r, all)) {
+    out.push('', ...brokenLines(b, all));
+    const same = alikeLine(r, b.rule);
+    if (same) out.push(`  ${same}`);
+  }
   for (const c of x.contested) out.push('', `${c.key}: ${list(c.changes)} set it to different things.`);
   if (r.unread.length || x.unknown.length) {
     out.push('', 'Not known:');
@@ -276,6 +327,7 @@ export function reportWords(r: Report, all = false): string {
     for (const u of x.unknown.slice(0, 20)) out.push(`  ${u.rule}: ${u.why}`);
   }
   if (r.repairs) out.push('', ...repairLines(r.repairs, all));
+  for (const e of r.everywhere ?? []) out.push(everywhereLine(e));
   if (r.plan) out.push('', ...planLines(r.plan));
   if (r.idle.length && r.changes.length) out.push('', `${list(r.idle)} moved none of the values.`);
   if (x.outside.length) out.push('', `No rule speaks about ${x.outside.slice(0, 8).join(', ')}.`);
@@ -303,7 +355,7 @@ export function reportMarkdown(r: Report): string {
   const out = [`### ${md(headline(r))}`, ''];
   const own = ofLine(r);
   if (own) out.push(md(own), '');
-  for (const b of r.result.broken.filter((y) => !y.follows)) {
+  for (const b of shownIn(r, false)) {
     out.push(`**${md(b.rule)}**${b.owner ? ` of ${md(b.owner)}` : ''}: ${code(b.worked)}`, '');
     if (b.because) out.push(md(short(b.because, 300)), '');
     out.push('| Value | With this release | Was | Moved by |', '| --- | --- | --- | --- |');
@@ -312,6 +364,8 @@ export function reportMarkdown(r: Report): string {
         `| ${code(u.key)} | ${code(u.value)} | ${u.change ? code(u.was) : ''} | ${u.change ? code(u.change) : 'nobody'} |`,
       );
     out.push('');
+    const same = alikeLine(r, b.rule);
+    if (same) out.push(md(same), '');
     const c = b.conflicts[0];
     if (c && c.changes.length > 1)
       out.push(...c.without.map((w) => `- Without ${code(w.change)}: ${code(w.worked)}`), '');
@@ -326,6 +380,7 @@ export function reportMarkdown(r: Report): string {
       out.push(`- ${md(repairLine(p))}${p.teams.length ? `. Needs a yes from ${md(list(p.teams))}` : ''}`);
     out.push('');
   }
+  for (const e of r.everywhere ?? []) out.push(md(everywhereLine(e)), '');
   if (r.plan && !r.plan.ok) out.push(...planLines(r.plan).map(md), '');
   if (r.plan?.steps.some((s) => s.waitsFor || s.wait))
     out.push(
